@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maktab AI — BSB / CHSB va Avtomatik Baholash Tizimi</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>tailwind.config={theme:{extend:{fontFamily:{sans:['Inter','sans-serif']}}}}</script>
+<style type="text/tailwindcss">
+@layer components{
+ .card{@apply bg-white rounded-2xl border border-slate-200 p-5 shadow-sm}
+ .inp{@apply w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-sky-500 outline-none text-sm transition-all}
+ .lbl{@apply block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1}
+ .sel{@apply w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:border-sky-500 outline-none}
+ .btn{@apply inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all}
+ .btn-sky{@apply bg-sky-500 hover:bg-sky-600 text-white}
+ .btn-lime{@apply bg-lime-600 hover:bg-lime-700 text-white}
+ .btn-emerald{@apply bg-emerald-600 hover:bg-emerald-700 text-white}
+ .btn-out{@apply border border-slate-200 bg-white hover:bg-slate-50 text-slate-700}
+ .btn-soft{@apply border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700}
+ .nav-btn{@apply flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all}
+ .nav-btn.active{@apply font-semibold bg-white text-sky-600 shadow-sm border border-sky-200}
+ .step-btn{@apply flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-50 text-slate-500 border border-slate-200 hover:bg-slate-100 transition-all}
+ .step-btn .n{@apply w-5 h-5 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px]}
+ .step-btn.active{@apply font-bold bg-sky-50 text-sky-700 border-2 border-sky-400}
+ .step-btn.active .n{@apply bg-sky-500 text-white}
+ .th{@apply py-3 px-3 text-center}
+ .mob{@apply px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-semibold shrink-0}
+}
+body{background:#f8fafc;color:#1e293b}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:9999px}
+.student-mode #main-nav,.student-mode #mobile-nav,.student-mode #cloud-status-btn,.student-mode .teacher-only{display:none!important}
+@media print{body *{visibility:hidden}#print-area,#print-area *{visibility:visible}#print-area{position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none}.no-print{display:none!important}}
+</style>
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+
+<header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+ <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+  <div class="flex items-center gap-3 cursor-pointer" onclick="switchMainTab('bsb')">
+   <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white"><i class="fa-solid fa-layer-group text-lg"></i></div>
+   <div><div class="font-extrabold text-slate-900 leading-tight">Maktab AI</div><div class="text-[10px] font-bold text-slate-400 tracking-wider uppercase">BSB / CHSB TIZIMI</div></div>
+  </div>
+  <nav id="main-nav" class="hidden lg:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+   <button onclick="switchMainTab('bsb')" id="nav-bsb" class="nav-btn active"><i class="fa-regular fa-file-lines"></i> Vedomost</button>
+   <button onclick="switchMainTab('tasks_builder')" id="nav-tasks_builder" class="nav-btn"><i class="fa-solid fa-list-check"></i> Topshiriqlar & Test</button>
+   <button onclick="switchMainTab('student_portal')" id="nav-student_portal" class="nav-btn !text-emerald-700"><i class="fa-solid fa-user-graduate"></i> O'quvchi oynasi</button>
+   <button onclick="switchMainTab('choraklik')" id="nav-choraklik" class="nav-btn"><i class="fa-solid fa-calculator"></i> Choraklik</button>
+   <button onclick="switchMainTab('monitoring')" id="nav-monitoring" class="nav-btn"><i class="fa-solid fa-chart-column"></i> Monitoring</button>
+   <button onclick="switchMainTab('arxiv')" id="nav-arxiv" class="nav-btn"><i class="fa-solid fa-box-archive"></i> Baza <span id="archive-count-badge" class="text-emerald-600 font-bold">(0)</span></button>
+  </nav>
+  <button onclick="openCloudModal()" id="cloud-status-btn" class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700">
+   <span id="cloud-dot" class="w-2 h-2 rounded-full bg-amber-500"></span><i class="fa-solid fa-cloud text-sky-500"></i><span id="cloud-status-text" class="hidden sm:inline">Lokal baza</span>
+  </button>
+ </div>
+ <div id="mobile-nav" class="flex lg:hidden overflow-x-auto gap-1.5 px-4 py-2 bg-slate-50 border-t border-slate-200 text-xs">
+  <button onclick="switchMainTab('bsb')" class="mob">Vedomost</button>
+  <button onclick="switchMainTab('tasks_builder')" class="mob">Topshiriq yaratish</button>
+  <button onclick="switchMainTab('student_portal')" class="mob !bg-emerald-50 !border-emerald-200 !text-emerald-700">O'quvchi oynasi</button>
+  <button onclick="switchMainTab('choraklik')" class="mob">Choraklik</button>
+  <button onclick="switchMainTab('monitoring')" class="mob">Monitoring</button>
+  <button onclick="switchMainTab('arxiv')" class="mob">Sinflar bazasi</button>
+ </div>
+</header>
+
+<main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
+
+<!-- 1. VEDOMOST -->
+<div id="section-bsb" class="space-y-5">
+ <div class="card space-y-4">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+   <div>
+    <div class="flex items-center gap-2"><h1 class="text-xl font-extrabold text-slate-900">BSB / CHSB Elektron Vedomost</h1>
+     <span id="active-db-badge" class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">Baza: 6-B</span></div>
+    <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-500 font-medium">
+     <span id="summary-subject"></span><span>•</span><span id="summary-class"></span><span>•</span><span id="summary-quarter"></span>
+     <span id="summary-max-badge" class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-600 font-bold border border-sky-200"></span>
+    </div>
+   </div>
+   <div class="flex flex-wrap items-center gap-2">
+    <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+     <button onclick="setAssessmentType('BSB')" id="btn-type-bsb" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white">BSB</button>
+     <button onclick="setAssessmentType('CHSB')" id="btn-type-chsb" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600">CHSB</button>
+    </div>
+    <button onclick="switchMainTab('tasks_builder')" class="btn border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700"><i class="fa-solid fa-paper-plane"></i> Topshiriq yuborish</button>
+    <button onclick="saveCurrentClassDatabase(true)" class="btn btn-lime"><i class="fa-regular fa-floppy-disk"></i> Bazaga saqlash</button>
+    <button onclick="exportToPDF()" class="btn btn-soft"><i class="fa-solid fa-download"></i> PDF</button>
+    <button onclick="exportToExcel()" class="btn btn-sky"><i class="fa-solid fa-file-excel"></i> Excel</button>
+   </div>
+  </div>
+  <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+   <div class="flex flex-wrap items-center gap-2">
+    <button onclick="goToStep(1)" id="step-tab-1" class="step-btn active"><span class="n">1</span><i class="fa-solid fa-sliders"></i> Sinf & O'quvchilar</button>
+    <button onclick="goToStep(2)" id="step-tab-2" class="step-btn"><span class="n">2</span><i class="fa-solid fa-pen"></i> Elektron Vedomost (Ballar)</button>
+    <button onclick="goToStep(3)" id="step-tab-3" class="step-btn"><span class="n">3</span><i class="fa-solid fa-chart-pie"></i> Yakuniy Hisobot</button>
+   </div>
+   <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700"><i class="fa-solid fa-user-group"></i><span id="student-count-pill">0 ta o'quvchi</span></div>
+  </div>
+ </div>
+
+ <!-- 1-bosqich -->
+ <div id="step-content-1" class="space-y-5">
+  <div class="card space-y-5">
+   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div><label class="block text-xs font-bold text-slate-700 mb-1.5">Maktab nomi <span class="text-rose-500">*</span></label><input type="text" id="input-school" oninput="handleContextChange()" placeholder="Masalan: Samarqand shahar 45-maktab" class="inp"></div>
+    <div><label class="block text-xs font-bold text-slate-700 mb-1.5">Fan o'qituvchisi (F.I.Sh) <span class="text-rose-500">*</span></label><input type="text" id="input-teacher" oninput="handleContextChange()" placeholder="Masalan: Karimov Sardor" class="inp"></div>
+   </div>
+   <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-12 gap-3 items-end">
+    <div class="lg:col-span-2"><label class="lbl">SINF (ALOHIDA BAZA)</label>
+     <select id="select-grade" onchange="switchClassContext()" class="sel !border-2 !border-sky-200 font-bold">
+      <option value="5-sinf">5-sinf</option><option value="6-sinf" selected>6-sinf</option><option value="7-sinf">7-sinf</option><option value="8-sinf">8-sinf</option><option value="9-sinf">9-sinf</option><option value="10-sinf">10-sinf</option><option value="11-sinf">11-sinf</option></select></div>
+    <div class="lg:col-span-1"><label class="lbl">HARF</label>
+     <select id="select-letter" onchange="switchClassContext()" class="sel !border-2 !border-sky-200 font-bold"><option>A</option><option selected>B</option><option>D</option><option>E</option><option>F</option><option>G</option></select></div>
+    <div class="col-span-2 lg:col-span-3"><label class="lbl">FAN</label>
+     <select id="select-subject" onchange="switchClassContext()" class="sel"><option selected>Informatika va AT</option><option>Matematika</option><option>Fizika</option><option>Ona tili va adabiyot</option><option>Ingliz tili</option><option>Tarix</option><option>Biologiya</option><option>Kimyo</option><option>Geografiya</option></select></div>
+    <div class="lg:col-span-2"><label class="lbl">CHORAK</label>
+     <select id="select-quarter" onchange="switchClassContext()" class="sel"><option>1-chorak</option><option>2-chorak</option><option selected>3-chorak</option><option>4-chorak</option></select></div>
+    <div class="lg:col-span-1" id="bsb-number-wrapper"><label class="lbl">BSB №</label>
+     <select id="select-bsb-num" onchange="switchClassContext()" class="sel"><option selected>1-BSB</option><option>2-BSB</option><option>3-BSB</option><option>4-BSB</option></select></div>
+    <div class="lg:col-span-1"><label class="lbl">SANA</label><input type="date" id="input-date" onchange="handleContextChange()" value="2026-12-04" class="sel !px-2 !py-2 !text-[11px]"></div>
+    <div class="col-span-2 lg:col-span-2">
+     <div class="flex items-center justify-between mb-1"><label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TOPSHIRIQ</label>
+      <div class="flex gap-1"><button onclick="setTaskCount(3)" class="px-1.5 text-[10px] font-bold rounded border border-slate-200 text-slate-500">3</button><button onclick="setTaskCount(5)" class="px-1.5 text-[10px] font-bold rounded border border-slate-200 text-slate-500">5</button><button onclick="setTaskCount(8)" class="px-1.5 text-[10px] font-bold rounded border border-slate-200 text-slate-500">8</button></div></div>
+     <div class="flex items-center border border-slate-200 rounded-xl bg-white overflow-hidden h-[38px]">
+      <button onclick="changeTaskCount(-1)" class="w-9 h-full text-slate-500 hover:bg-slate-100 font-bold">−</button><div id="display-task-count" class="flex-1 text-center text-xs font-extrabold">5</div><button onclick="changeTaskCount(1)" class="w-9 h-full text-slate-500 hover:bg-slate-100 font-bold">+</button></div></div>
+   </div>
+   <div class="pt-3 border-t border-slate-100">
+    <button onclick="toggleSignatures()" class="w-full flex items-center justify-between text-left py-1">
+     <div class="text-xs font-bold text-slate-700">Imzo egalari (O'IBDO' va Metodbirlashma rahbari) <span class="text-slate-400 font-normal">• Ixtiyoriy</span></div>
+     <span class="w-6 h-6 rounded-lg border border-slate-200 flex items-center justify-center text-slate-400"><i id="sig-chevron" class="fa-solid fa-chevron-up text-[10px] transition-transform"></i></span></button>
+    <div id="signatures-body" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+     <div><label class="lbl">O'IBDO' (DIREKTOR O'RINBOSARI)</label><input type="text" id="input-oibdo" oninput="handleContextChange()" placeholder="Masalan: Nazarov A. Sh." class="inp !py-2 !text-xs"></div>
+     <div><label class="lbl">METODBIRLASHMA RAHBARI</label><input type="text" id="input-methodist" oninput="handleContextChange()" placeholder="Masalan: Salimova G. K." class="inp !py-2 !text-xs"></div>
+    </div>
+   </div>
+  </div>
+
+  <div class="card space-y-4">
+   <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div><div class="flex items-center gap-2"><h2 class="text-sm font-extrabold" id="tasks-card-title"></h2><span class="text-xs font-bold text-sky-600" id="tasks-card-subtitle"></span></div>
+     <p class="text-xs text-slate-400 mt-0.5">Har bir topshiriq balini sozlang yoki «Topshiriqlar & Test» bo'limida savollar tuzib o'quvchilarga yuboring</p></div>
+    <div class="flex flex-wrap items-center gap-2"><span class="text-[10px] font-bold text-slate-400 uppercase">TEZKOR:</span>
+     <button onclick="applyTotalPreset(25)" id="preset-25" class="btn btn-out !py-1.5">25 ball</button>
+     <button onclick="applyTotalPreset(40)" id="preset-40" class="btn btn-out !py-1.5">40 ball</button>
+     <button onclick="applyTotalPreset(50)" id="preset-50" class="btn btn-out !py-1.5">50 ball</button></div>
+   </div>
+   <div id="tasks-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
+  </div>
+
+  <div class="card space-y-4">
+   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="flex items-start gap-3">
+     <div class="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-users text-sm"></i></div>
+     <div><div class="flex items-center gap-2"><h2 class="text-sm font-extrabold">O'quvchilar Ro'yxati</h2><span class="text-xs font-bold text-sky-600" id="students-card-meta"></span></div>
+      <p class="text-xs text-slate-400">Har bir sinf o'quvchilari alohida bazada saqlanadi. Excel yuklang yoki matndan qo'shing.</p></div></div>
+    <div class="flex flex-wrap items-center gap-2">
+     <label class="btn btn-soft cursor-pointer"><i class="fa-solid fa-file-excel"></i> Excel yuklash<input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden"></label>
+     <button onclick="openPasteModal()" class="btn btn-out"><i class="fa-regular fa-paste"></i> Matndan qo'shish</button>
+     <button onclick="loadDemoStudents()" class="btn btn-out"><i class="fa-solid fa-arrows-rotate text-slate-400"></i> Namuna ro'yxat</button>
+    </div>
+   </div>
+   <div class="flex items-center gap-2.5">
+    <input type="text" id="new-student-input" onkeydown="if(event.key==='Enter')addSingleStudent()" placeholder="Yangi o'quvchi F.I.Sh ni kiriting va Enter bosing..." class="inp flex-1">
+    <button onclick="addSingleStudent()" class="btn btn-lime !py-2.5 shrink-0"><i class="fa-solid fa-plus"></i> Qo'shish</button>
+   </div>
+   <div id="students-list-container" ondragover="event.preventDefault()" ondrop="handleDrop(event)"></div>
+   <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-4 text-xs font-medium"><span id="val-school"></span><span id="val-teacher"></span><span id="val-students"></span></div>
+    <button onclick="goToStep(2)" class="btn btn-sky !py-2.5 !px-5">2-bosqich: Elektron Vedomost <i class="fa-solid fa-arrow-right"></i></button>
+   </div>
+  </div>
+ </div>
+
+ <!-- 2-bosqich -->
+ <div id="step-content-2" class="hidden space-y-5">
+  <div class="card space-y-4">
+   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div><h2 class="text-base font-extrabold">Elektron Vedomost — <span id="vedomost-class-title" class="text-sky-600"></span></h2>
+     <p class="text-xs text-slate-400">O'quvchilar onlayn testni yechganda ballari shu jadvalga avtomatik tushadi. Qo'lda tahrirlash ham mumkin.</p></div>
+    <div class="flex flex-wrap gap-2">
+     <button onclick="switchMainTab('student_portal')" class="btn border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700"><i class="fa-solid fa-user-graduate"></i> O'quvchi sifatida test yechish</button>
+     <button onclick="fillMaxScores()" class="btn btn-soft"><i class="fa-solid fa-check-double"></i> Barchasiga maksimal</button>
+     <button onclick="clearAllScores()" class="btn btn-out"><i class="fa-solid fa-eraser"></i> Ballarni tozalash</button>
+    </div>
+   </div>
+   <div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-left border-collapse" id="grading-table"></table></div>
+   <div class="pt-3 flex items-center justify-between">
+    <button onclick="goToStep(1)" class="btn btn-out !py-2.5"><i class="fa-solid fa-arrow-left"></i> 1-bosqich</button>
+    <button onclick="goToStep(3)" class="btn btn-sky !py-2.5 !px-5">3-bosqich: Yakuniy Hisobot <i class="fa-solid fa-arrow-right"></i></button>
+   </div>
+  </div>
+ </div>
+
+ <!-- 3-bosqich -->
+ <div id="step-content-3" class="hidden space-y-5">
+  <div id="print-area" class="card !p-6 space-y-6">
+   <div class="text-center border-b border-slate-200 pb-4 space-y-1">
+    <div class="text-xs font-bold uppercase tracking-wider text-slate-500" id="rep-school-name"></div>
+    <h2 class="text-lg font-extrabold text-slate-900" id="rep-main-heading"></h2>
+    <div class="text-xs text-slate-500">Sana: <span id="rep-date" class="font-semibold text-slate-700"></span> • Maksimal ball: <span id="rep-max-score" class="font-semibold text-slate-700"></span></div>
+   </div>
+   <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] font-semibold text-slate-500">Jami o'quvchilar</div><div class="text-xl font-extrabold mt-0.5" id="stat-total-students">0 ta</div></div>
+    <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200"><div class="text-[11px] font-semibold text-sky-700">O'rtacha ball</div><div class="text-xl font-extrabold text-sky-700 mt-0.5" id="stat-avg-score">0</div></div>
+    <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] font-semibold text-emerald-700">Sifat ko'rsatkichi (4 va 5)</div><div class="text-xl font-extrabold text-emerald-700 mt-0.5" id="stat-quality">0%</div></div>
+    <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200"><div class="text-[11px] font-semibold text-indigo-700">O'zlashtirish (3, 4, 5)</div><div class="text-xl font-extrabold text-indigo-700 mt-0.5" id="stat-mastery">0%</div></div>
+   </div>
+   <div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-left border-collapse text-xs" id="final-report-table"></table></div>
+   <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-4 text-xs text-slate-700">
+    <div class="flex justify-between border-b border-dashed border-slate-300 pb-2"><span class="font-semibold">Fan o'qituvchisi:</span><span id="rep-teacher-sign" class="font-bold"></span></div>
+    <div class="flex justify-between border-b border-dashed border-slate-300 pb-2"><span class="font-semibold">Metodbirlashma rahbari:</span><span id="rep-methodist-sign" class="font-bold"></span></div>
+    <div class="flex justify-between border-b border-dashed border-slate-300 pb-2"><span class="font-semibold">O'IBDO':</span><span id="rep-oibdo-sign" class="font-bold"></span></div>
+   </div>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+   <button onclick="goToStep(2)" class="btn btn-out !py-2.5"><i class="fa-solid fa-arrow-left"></i> 2-bosqichga qaytish</button>
+   <div class="flex gap-2"><button onclick="exportToPDF()" class="btn btn-soft !py-2.5"><i class="fa-solid fa-print"></i> Chop etish / PDF</button>
+    <button onclick="exportToExcel()" class="btn btn-sky !py-2.5 !px-5"><i class="fa-solid fa-file-excel"></i> Excel yuklab olish</button></div>
+  </div>
+ </div>
+</div>
+
+<!-- 2. TOPSHIRIQ TUZUVCHI -->
+<div id="section-tasks_builder" class="hidden">
+ <div class="card space-y-4">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+   <div><div class="flex items-center gap-2"><h2 class="text-lg font-extrabold">BSB / CHSB Topshiriqlari Tuzuvchisi</h2>
+    <span id="builder-context-badge" class="px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold"></span></div>
+    <p class="text-xs text-slate-500 mt-1">Har bir topshiriq uchun savol, javob variantlari yoki to'g'ri javob kalitini kiriting. O'quvchilar yechganda tizim avtomatik tekshiradi. To'g'ri javobni variant yonidagi doirachadan belgilang.</p></div>
+   <div class="flex flex-wrap items-center gap-2">
+    <div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800">Test kodi: <span id="exam-access-code" class="font-mono text-sm underline ml-1"></span></div>
+    <button onclick="copyStudentLink()" class="btn btn-soft"><i class="fa-solid fa-link"></i> Havolani nusxalash</button>
+    <button onclick="saveQuestionsToDb()" class="btn btn-emerald"><i class="fa-solid fa-paper-plane"></i> Saqlash va faollashtirish</button>
+   </div>
+  </div>
+  <div class="p-4 rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50 space-y-3">
+   <div class="flex flex-wrap items-center justify-between gap-3">
+    <div><div class="text-sm font-extrabold text-indigo-900"><i class="fa-solid fa-file-pdf text-rose-500"></i> BSB / CHSB PDF ni yuklang — qolganini tizim o'zi qiladi</div>
+     <p class="text-xs text-indigo-700 mt-1">PDF dan topshiriqlar soni, ballari, BSB raqami va sinf aniqlanadi, topshiriqlar o'quvchilarga avtomatik ochiladi.</p></div>
+    <label class="btn btn-sky cursor-pointer !py-2.5 !px-4"><i class="fa-solid fa-upload"></i> PDF tanlash<input type="file" accept="application/pdf" class="hidden" onchange="handleBsbPdf(event)"></label></div>
+   <div id="pdf-status" class="text-xs font-semibold text-slate-600"></div>
+   <div class="pt-3 border-t border-indigo-200 space-y-2">
+    <div class="text-xs font-extrabold text-indigo-900">To'g'ri yechim (etalon) fayllari — avtomatik tekshirish uchun</div>
+    <p class="text-[11px] text-indigo-700">Topshiriqlarni o'zingiz to'liq bajarib, Excel (.xlsx) faylni yuklang. O'quvchi fayli shu bilan solishtiriladi. Access topshirig'i uchun jadvalni Excel ga eksport qilib 2-faylga yuklang.</p>
+    <div class="flex flex-wrap gap-2">
+     <label class="btn btn-out cursor-pointer"><i class="fa-solid fa-file-excel text-emerald-600"></i> 1-fayl: Excel etalon<input type="file" accept=".xlsx,.xlsm,.xls" class="hidden" onchange="handleEtalon(1,event)"></label>
+     <label class="btn btn-out cursor-pointer"><i class="fa-solid fa-database text-amber-600"></i> 2-fayl: Access eksporti<input type="file" accept=".xlsx,.xlsm,.xls" class="hidden" onchange="handleEtalon(2,event)"></label></div>
+    <div id="etalon-status" class="flex flex-wrap gap-2 text-[11px] font-semibold"></div></div>
+  </div>
+  <div id="questions-builder-list" class="space-y-4"></div>
+  <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+   <button onclick="addBuilderQuestion()" class="btn border-2 border-dashed border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-700 !py-2.5"><i class="fa-solid fa-plus"></i> Yangi savol qo'shish</button>
+   <button onclick="switchMainTab('student_portal')" class="btn bg-indigo-600 hover:bg-indigo-700 text-white !py-2.5 !px-5">O'quvchi oynasida tekshirish <i class="fa-solid fa-arrow-right"></i></button>
+  </div>
+ </div>
+</div>
+
+<!-- 3. O'QUVCHI OYNASI -->
+<div id="section-student_portal" class="hidden">
+ <div class="max-w-3xl mx-auto card !p-6 space-y-6">
+  <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+   <div class="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-lg"><i class="fa-solid fa-user-graduate"></i></div>
+   <div><h2 class="text-lg font-extrabold">O'quvchi BSB / CHSB Topshirish Oynasi</h2><p class="text-xs text-slate-500">Sinfingiz va ismingizni tanlang, topshiriqlarni bajaring. Natija avtomatik vedomostga tushadi.</p></div>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+   <div><label class="block text-[11px] font-bold text-slate-600 mb-1">1. Sinfni tanlang</label><select id="portal-class-select" onchange="loadPortalClassData()" class="sel font-bold"></select></div>
+   <div><label class="block text-[11px] font-bold text-slate-600 mb-1">2. Fan va Ish turi</label><select id="portal-exam-select" onchange="loadPortalQuestions()" class="sel font-bold"></select></div>
+   <div><label class="block text-[11px] font-bold text-slate-600 mb-1">3. O'quvchi F.I.Sh</label><select id="portal-student-select" class="sel font-bold"></select></div>
+  </div>
+  <div id="portal-questions-container" class="space-y-4"></div>
+  <div id="portal-result-card" class="hidden p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-center space-y-2">
+   <div class="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto text-xl"><i class="fa-solid fa-check"></i></div>
+   <h3 class="text-base font-extrabold text-emerald-900">Topshiriq muvaffaqiyatli tekshirildi!</h3>
+   <p class="text-sm font-bold text-emerald-800" id="portal-result-summary"></p>
+   <div id="portal-detail" class="text-left text-xs text-emerald-900 space-y-1 pt-2"></div>
+   <p class="text-xs text-emerald-700">Natijangiz avtomatik ravishda sinf elektron vedomostiga yozildi.</p>
+   <div class="pt-2 flex flex-wrap justify-center gap-2">
+    <button onclick="initStudentPortal()" class="btn btn-out">Keyingi o'quvchi</button>
+    <button onclick="switchMainTab('bsb');goToStep(2)" class="btn btn-emerald teacher-only">Vedomostda natijani ko'rish</button>
+   </div>
+  </div>
+  <div class="flex justify-end" id="portal-submit-wrapper">
+   <button onclick="submitStudentExam()" class="btn btn-emerald w-full sm:w-auto !px-6 !py-3 !text-sm !font-extrabold"><i class="fa-solid fa-paper-plane"></i> Javoblarni yuborish va tekshirish</button>
+  </div>
+ </div>
+</div>
+
+<!-- 4. CHORAKLIK -->
+<div id="section-choraklik" class="hidden card !p-6 space-y-5">
+ <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+  <div><h2 class="text-lg font-extrabold">Choraklik Baho Elektron Vedomosti</h2><p class="text-xs text-slate-500 mt-1">Tanlangan sinf, fan va chorakning barcha BSB hamda CHSB natijalari asosida choraklik baho avtomatik hisoblanadi.</p></div>
+  <div class="flex flex-wrap gap-2">
+   <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold"><span>BSB ulushi (%):</span><input type="number" id="weight-bsb" value="50" min="0" max="100" onchange="renderQuarterTable()" class="w-14 px-2 py-1 rounded-lg border border-slate-200 bg-white text-center"></div>
+   <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl text-xs font-bold"><span>CHSB ulushi (%):</span><input type="number" id="weight-chsb" value="50" min="0" max="100" onchange="renderQuarterTable()" class="w-14 px-2 py-1 rounded-lg border border-slate-200 bg-white text-center"></div>
+  </div>
+ </div>
+ <div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-left border-collapse text-xs" id="quarter-summary-table"></table></div>
+</div>
+
+<!-- 5. MONITORING -->
+<div id="section-monitoring" class="hidden card !p-6 space-y-5">
+ <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+  <div><h2 class="text-lg font-extrabold">Maktab, Sinf, Fan va O'qituvchi Monitoringi</h2><p class="text-xs text-slate-500 mt-1">Bazadagi barcha sinflar va fanlar kesimida o'zlashtirish hamda sifat ko'rsatkichlari tahlili</p></div>
+  <div class="flex flex-wrap gap-2">
+   <select id="mon-filter-class" onchange="renderMonitoring()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50"><option value="ALL">Barcha sinflar</option></select>
+   <select id="mon-filter-subject" onchange="renderMonitoring()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-slate-50"><option value="ALL">Barcha fanlar</option></select>
+  </div>
+ </div>
+ <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="monitoring-kpi-cards"></div>
+ <div class="overflow-x-auto border border-slate-200 rounded-xl"><table class="w-full text-left border-collapse text-xs" id="monitoring-table"></table></div>
+ <div><h3 class="text-sm font-extrabold mb-3">Joriy sinf topshiriqlari o'zlashtirilishi</h3><div id="monitoring-bars" class="space-y-3"></div></div>
+</div>
+
+<!-- 6. ARXIV -->
+<div id="section-arxiv" class="hidden card !p-6 space-y-4">
+ <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+  <div><h2 class="text-lg font-extrabold">Sinflar Bo'yicha Saqlangan Bazalar</h2><p class="text-xs text-slate-500 mt-1">Har bir sinf va fan uchun alohida saqlangan vedomostlar. «Ochish» tugmasi bilan istalganini ochasiz.</p></div>
+  <button onclick="switchMainTab('bsb')" class="btn btn-sky">Vedomostga qaytish</button>
+ </div>
+ <div id="archive-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+</div>
+</main>
+
+<footer class="bg-white border-t border-slate-200 mt-10 py-4 no-print">
+ <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+  <div class="flex items-center gap-2 font-semibold text-slate-600"><i class="fa-solid fa-layer-group text-sky-500"></i> Maktab AI — BSB / CHSB Tizimi © 2026</div>
+  <div>Har bir sinf uchun alohida baza va avtomatik baholash moduli</div>
+ </div>
+</footer>
+
+<!-- MODAL: BULUT -->
+<div id="cloud-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+ <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+  <div class="flex items-center justify-between">
+   <div><h3 class="text-base font-extrabold">Boshqa kompyuterlarga ulash (Bulut baza)</h3><p class="text-[11px] text-slate-500">Firebase Realtime Database orqali real vaqtda sinxronizatsiya</p></div>
+   <button onclick="closeCloudModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-800 space-y-1">
+   <div class="font-bold">Qanday ulanadi?</div>
+   <p>1. <a href="https://console.firebase.google.com/" target="_blank" rel="noopener" class="underline font-bold">Firebase Console</a> da bepul loyiha va <b>Realtime Database</b> yarating.</p>
+   <p>2. Database URL (masalan: <code>https://maktab-ai-default-rtdb.firebaseio.com</code>) ni kiriting. Xuddi shu URL va maktab kodini boshqa kompyuterlarga ham kiriting.</p>
+   <p>3. Database «Rules» bo'limida o'qish/yozishga ruxsat bo'lishi kerak.</p>
+  </div>
+  <div class="space-y-3">
+   <div><label class="block text-xs font-bold text-slate-700 mb-1">Firebase Database URL <span class="text-rose-500">*</span></label><input type="text" id="fb-database-url" placeholder="https://loyiha-nomi-default-rtdb.firebaseio.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono"></div>
+   <div><label class="block text-xs font-bold text-slate-700 mb-1">Firebase API Key (ixtiyoriy)</label><input type="text" id="fb-api-key" placeholder="AIzaSy..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono"></div>
+   <div><label class="block text-xs font-bold text-slate-700 mb-1">Maktab kodi (umumiy kanal nomi)</label><input type="text" id="fb-school-code" value="maktab_2026" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-mono"></div>
+  </div>
+  <div class="flex items-center justify-between pt-2">
+   <button onclick="disconnectCloud()" class="btn border border-rose-200 text-rose-600 hover:bg-rose-50">Lokal rejimga o'tish</button>
+   <div class="flex gap-2"><button onclick="closeCloudModal()" class="btn btn-out">Yopish</button><button onclick="connectCloudDatabase()" class="btn bg-sky-600 hover:bg-sky-700 text-white !px-5">Saqlash va Ulash</button></div>
+  </div>
+ </div>
+</div>
+
+<!-- MODAL: MATNDAN QO'SHISH -->
+<div id="paste-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+ <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+  <div class="flex items-center justify-between"><h3 class="text-base font-extrabold">Matndan o'quvchilar ro'yxatini qo'shish</h3>
+   <button onclick="closePasteModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+  <p class="text-xs text-slate-500">Har bir o'quvchi yangi qatorda bo'lsin (raqamlar avtomatik tozalanadi):</p>
+  <textarea id="paste-textarea" rows="7" placeholder="1. Karimov Azizbek&#10;2. To'rayeva Madina&#10;3. Sobirov Javohir" class="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-sky-500 outline-none text-xs font-medium"></textarea>
+  <div class="flex justify-end gap-2"><button onclick="closePasteModal()" class="btn btn-out">Bekor qilish</button><button onclick="processPastedStudents()" class="btn btn-lime !px-5">Ro'yxatni qo'shish</button></div>
+ </div>
+</div>
+
+<div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+/* ===================== YORDAMCHI ===================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const arr = a => Array.isArray(a) ? a : Object.values(a || {});
+const sumOf = a => a.reduce((x, y) => x + (parseFloat(y) || 0), 0);
+const r1 = n => Math.round(n * 10) / 10;
+const maxOf = tasks => sumOf(tasks);
+const pctRaw = (scores, max) => max > 0 ? (sumOf(scores) / max) * 100 : 0;
+
+// Baho chegaralari (foiz). Maktabingiz tartibiga qarab shu yerda o'zgartiring.
+const GRADE_LIMITS = { 5: 86, 4: 71, 3: 55 };
+function getGradeFromPercent(pct) {
+    if (pct >= GRADE_LIMITS[5]) return { grade: 5, badge: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+    if (pct >= GRADE_LIMITS[4]) return { grade: 4, badge: 'bg-sky-100 text-sky-700 border-sky-200' };
+    if (pct >= GRADE_LIMITS[3]) return { grade: 3, badge: 'bg-amber-100 text-amber-700 border-amber-200' };
+    return { grade: 2, badge: 'bg-rose-100 text-rose-700 border-rose-200' };
+}
+
+/* ===================== HOLAT ===================== */
+const P = 'maktab_ai_db_v2_';
+let firebaseDb = null, cloudRef = null, isCloudConnected = false, cloudReady = false, firstSync = true;
+let allDatabases = {};
+let currentRev = 0;
+let isStudentMode = false;
+let state = {
+    assessmentType: 'BSB', school: '', teacher: '', grade: '6-sinf', letter: 'B',
+    subject: 'Informatika va AT', quarter: '3-chorak', bsbNum: '1-BSB', date: '2026-12-04',
+    oibdo: '', methodist: '', tasks: [10,10,10,10,10], questions: [], students: [], currentStep: 1, pdfData: null, pdfName: '', etalon: {}
+};
+const schoolCode = () => localStorage.getItem(P + 'school_code') || 'maktab_2026';
+const getClassCode = () => `${state.grade.replace('-sinf', '')}-${state.letter}`;
+const getWorkType = () => state.assessmentType === 'BSB' ? state.bsbNum : 'CHSB';
+const getCurrentDbKey = () => `${getClassCode()}__${state.subject}__${state.quarter}__${getWorkType()}`;
+const dbWorkType = db => db.assessmentType === 'BSB' ? db.bsbNum : 'CHSB';
+
+function createDefaultQuestions(tasks) {
+    return tasks.map((m, i) => ({ text: `${i + 1}-topshiriq: Savol matnini shu yerga yozing...`, type: 'mcq',
+        options: ['A variant', 'B variant', 'C variant', 'D variant'], correct: 'A', maxScore: m }));
+}
+// Firebase bo'sh massivlarni olib tashlaydi — shuning uchun yozuvni doim tuzatib olamiz
+function normalizeRecord(r) {
+    r.tasks = arr(r.tasks).map(Number).filter(n => n > 0);
+    if (!r.tasks.length) r.tasks = [10,10,10,10,10];
+    r.students = arr(r.students).map(s => ({ ...s, scores: r.tasks.map((_, i) => parseFloat(arr(s.scores)[i]) || 0), submittedAt: s.submittedAt || null }));
+    const qs = arr(r.questions);
+    r.questions = (qs.length ? qs : createDefaultQuestions(r.tasks)).map(q => ({ ...q, options: [0,1,2,3].map(i => arr(q.options)[i] || '') }));
+    r.etalon = r.etalon || {}; r.pdfData = r.pdfData || null; r.pdfName = r.pdfName || '';
+    r.rev = r.rev || 0;
+    return r;
+}
+
+/* ===================== YUKLASH ===================== */
+window.onload = function () {
+    const params = new URLSearchParams(location.search);
+    isStudentMode = params.get('mode') === 'student';
+    if (isStudentMode) document.body.classList.add('student-mode');
+    const fbParam = params.get('fb');
+    if (isStudentMode && fbParam && /^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test(fbParam)) {
+        localStorage.setItem(P + 'fb_url', fbParam.replace(/\/$/, ''));
+        localStorage.setItem(P + 'school_code', (params.get('sc') || 'maktab_2026').replace(/[.#$\[\]\/]/g, '_'));
+    }
+    loadAllLocalDatabases();
+    checkUrlParameters(params);
+    loadOrCreateCurrentDb();
+    renderAllUI();
+    initCloudFromSavedConfig();
+    if (isStudentMode) switchMainTab('student_portal');
+};
+
+function checkUrlParameters(params) {
+    const cls = params.get('class');
+    if (cls && cls.includes('-')) {
+        const [g, l] = cls.split('-');
+        if ([...$('select-grade').options].some(o => o.value === `${g}-sinf`)) { state.grade = `${g}-sinf`; $('select-grade').value = state.grade; }
+        if ([...$('select-letter').options].some(o => o.value === l)) { state.letter = l; $('select-letter').value = l; }
+    }
+}
+
+function loadAllLocalDatabases() {
+    try {
+        const raw = localStorage.getItem(P + 'all');
+        if (raw) { allDatabases = JSON.parse(raw); Object.keys(allDatabases).forEach(k => normalizeRecord(allDatabases[k])); }
+    } catch (e) { console.error(e); allDatabases = {}; }
+}
+
+function persistAllDatabases(changedKey) {
+    try { localStorage.setItem(P + 'all', JSON.stringify(allDatabases)); }
+    catch (e) { showToast("Brauzer xotirasi to'ldi — ma'lumot saqlanmadi!", 'error'); }
+    updateArchiveBadge();
+    if (changedKey) pushKeyToCloud(changedKey);
+}
+
+/* ===================== BULUT (FIREBASE) ===================== */
+function pushKeyToCloud(key) {
+    const rec = allDatabases[key];
+    if (!cloudReady || !firebaseDb || !rec || !(rec.rev > 0)) return;
+    firebaseDb.ref(`schools/${schoolCode()}/databases/${key}`).set(rec).catch(err => showToast('Bulutga yozishda xato: ' + err.message, 'error'));
+}
+
+function setCloudUI(on) {
+    $('cloud-dot').className = on ? 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse' : 'w-2 h-2 rounded-full bg-amber-500';
+    $('cloud-status-text').textContent = on ? 'Bulut ulangan' : 'Lokal baza';
+}
+
+function initCloudFromSavedConfig() {
+    const url = localStorage.getItem(P + 'fb_url');
+    if (!url) return;
+    $('fb-database-url').value = url;
+    $('fb-api-key').value = localStorage.getItem(P + 'fb_key') || '';
+    $('fb-school-code').value = schoolCode();
+    setupFirebaseConnection(url, localStorage.getItem(P + 'fb_key'), schoolCode(), false);
+}
+
+function detachCloud() {
+    if (cloudRef) { try { cloudRef.off(); } catch (e) {} cloudRef = null; }
+    cloudReady = false; firstSync = true;
+    return Promise.all(firebase.apps.map(a => a.delete())).catch(() => {});
+}
+
+function setupFirebaseConnection(url, key, code, notify = true) {
+    detachCloud().then(() => {
+        firebase.initializeApp({ apiKey: key || 'demo-key', databaseURL: url });
+        firebaseDb = firebase.database();
+        isCloudConnected = true;
+        setCloudUI(true);
+        cloudRef = firebaseDb.ref(`schools/${code}/databases`);
+        cloudRef.on('value', onCloudSnapshot, err => { showToast('Bulut xatosi: ' + err.message, 'error'); setCloudUI(false); });
+        if (notify) showToast("Bulutli sinxronizatsiya ulandi!", 'success');
+    }).catch(() => showToast("Firebase ulanishida xatolik: URL ni tekshiring", 'error'));
+}
+
+function onCloudSnapshot(snap) {
+    const cloud = snap.val() || {};
+    const curKey = getCurrentDbKey();
+    const toPush = [];
+    let currentChanged = false;
+    Object.keys(cloud).forEach(k => {
+        const c = normalizeRecord(cloud[k]);
+        const l = allDatabases[k];
+        if (!l || c.rev >= (l.rev || 0)) {
+            allDatabases[k] = c;
+            if (k === curKey && c.rev !== currentRev) currentChanged = true;
+        } else toPush.push(k);
+    });
+    if (firstSync) Object.keys(allDatabases).forEach(k => { if (!cloud[k] && allDatabases[k].rev > 0) toPush.push(k); });
+    const wasFirst = firstSync;
+    cloudReady = true; firstSync = false;
+    toPush.forEach(pushKeyToCloud);
+    try { localStorage.setItem(P + 'all', JSON.stringify(allDatabases)); } catch (e) {}
+    updateArchiveBadge();
+    if (currentChanged) { applyRecordToState(allDatabases[curKey]); renderAllUI(); }
+    if (isStudentMode && wasFirst) initStudentPortal();
+}
+
+function openCloudModal() { $('cloud-modal').classList.remove('hidden'); $('cloud-modal').classList.add('flex'); }
+function closeCloudModal() { $('cloud-modal').classList.add('hidden'); $('cloud-modal').classList.remove('flex'); }
+
+function connectCloudDatabase() {
+    const url = $('fb-database-url').value.trim();
+    const key = $('fb-api-key').value.trim();
+    const code = ($('fb-school-code').value.trim() || 'maktab_2026').replace(/[.#$\[\]\/]/g, '_');
+    if (!url.startsWith('https://')) { showToast("To'g'ri Firebase Database URL kiriting (https://...)", 'warning'); return; }
+    localStorage.setItem(P + 'fb_url', url);
+    localStorage.setItem(P + 'fb_key', key);
+    localStorage.setItem(P + 'school_code', code);
+    setupFirebaseConnection(url, key, code, true);
+    closeCloudModal();
+}
+
+function disconnectCloud() {
+    localStorage.removeItem(P + 'fb_url');
+    localStorage.removeItem(P + 'fb_key');
+    detachCloud();
+    isCloudConnected = false; firebaseDb = null;
+    setCloudUI(false);
+    closeCloudModal();
+    showToast("Lokal baza rejimiga o'tildi", 'info');
+}
+
+/* ===================== SINF BAZASI ===================== */
+function loadOrCreateCurrentDb() {
+    const key = getCurrentDbKey();
+    if (allDatabases[key]) { applyRecordToState(allDatabases[key]); return; }
+    state.tasks = [10,10,10,10,10];
+    state.questions = createDefaultQuestions(state.tasks);
+    state.pdfData = null; state.pdfName = ''; state.etalon = {};
+    if (isStudentMode) { state.students = []; return; }
+    // Shu sinfning boshqa bazasidan o'quvchilar ismini ko'chirish (ballar 0 dan boshlanadi)
+    const code = getClassCode();
+    const sib = Object.values(allDatabases).find(d => d.classCode === code && d.students.length);
+    state.students = sib ? sib.students.map(s => ({ id: s.id, name: s.name, scores: state.tasks.map(() => 0), submittedAt: null })) : [];
+    saveCurrentClassDatabase(false, true); // pristine: buluttagi haqiqiy ma'lumotni bosib ketmaydi
+}
+
+function applyRecordToState(rec) {
+    rec = normalizeRecord(rec);
+    state.school = rec.school || state.school;
+    state.teacher = rec.teacher || state.teacher;
+    state.oibdo = rec.oibdo || '';
+    state.methodist = rec.methodist || '';
+    state.date = rec.date || state.date;
+    state.tasks = [...rec.tasks];
+    state.students = JSON.parse(JSON.stringify(rec.students));
+    state.questions = JSON.parse(JSON.stringify(rec.questions));
+    state.pdfData = rec.pdfData || null; state.pdfName = rec.pdfName || ''; state.etalon = JSON.parse(JSON.stringify(rec.etalon || {}));
+    currentRev = rec.rev;
+    $('input-school').value = state.school;
+    $('input-teacher').value = state.teacher;
+    $('input-oibdo').value = state.oibdo;
+    $('input-methodist').value = state.methodist;
+    $('input-date').value = state.date;
+}
+
+function saveCurrentClassDatabase(showNotification = false, pristine = false) {
+    if (isStudentMode) return;
+    const key = getCurrentDbKey();
+    const rev = pristine ? 0 : Date.now();
+    currentRev = rev;
+    allDatabases[key] = {
+        dbKey: key, classCode: getClassCode(), grade: state.grade, letter: state.letter, subject: state.subject,
+        quarter: state.quarter, assessmentType: state.assessmentType, bsbNum: state.bsbNum, school: state.school,
+        teacher: state.teacher, oibdo: state.oibdo, methodist: state.methodist, date: state.date,
+        tasks: [...state.tasks], questions: JSON.parse(JSON.stringify(state.questions)),
+        students: JSON.parse(JSON.stringify(state.students)),
+        pdfData: state.pdfData || null, pdfName: state.pdfName || '', etalon: JSON.parse(JSON.stringify(state.etalon || {})), updatedAt: new Date().toLocaleString('uz-UZ'), rev
+    };
+    persistAllDatabases(key);
+    if (showNotification) showToast(`${getClassCode()}-sinf bazasi saqlandi!`, 'success');
+}
+
+function switchClassContext() {
+    state.grade = $('select-grade').value;
+    state.letter = $('select-letter').value;
+    state.subject = $('select-subject').value;
+    state.quarter = $('select-quarter').value;
+    state.bsbNum = $('select-bsb-num').value;
+    loadOrCreateCurrentDb();
+    renderAllUI();
+    showToast(`${getClassCode()}-sinf (${state.subject}) bazasiga o'tildi`, 'info');
+}
+
+function handleContextChange() {
+    state.school = $('input-school').value.trim();
+    state.teacher = $('input-teacher').value.trim();
+    state.date = $('input-date').value;
+    state.oibdo = $('input-oibdo').value.trim();
+    state.methodist = $('input-methodist').value.trim();
+    updateUIHeaders();
+    saveCurrentClassDatabase(false);
+}
+
+function renderAllUI() {
+    syncTypeButtons();
+    updateUIHeaders();
+    renderTasksGrid();
+    renderStudentsList();
+    renderQuestionsBuilder();
+    updateArchiveBadge();
+    if (state.currentStep === 2) renderGradingTable();
+    if (state.currentStep === 3) renderFinalReport();
+}
+
+function showToast(message, type = 'success') {
+    const colors = { success: 'bg-emerald-600', info: 'bg-sky-600', warning: 'bg-amber-500', error: 'bg-rose-600' };
+    const icons = { success: 'fa-circle-check', info: 'fa-circle-info', warning: 'fa-triangle-exclamation', error: 'fa-circle-xmark' };
+    const t = document.createElement('div');
+    t.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-xs font-bold text-white transition-all ${colors[type] || colors.info}`;
+    t.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${esc(message)}</span>`;
+    $('toast-container').appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+/* ===================== MENYU ===================== */
+const TABS = ['bsb', 'tasks_builder', 'student_portal', 'choraklik', 'monitoring', 'arxiv'];
+function switchMainTab(tab) {
+    if (isStudentMode && tab !== 'student_portal') return; // o'quvchi faqat o'z oynasini ko'radi
+    TABS.forEach(t => { $(`section-${t}`).classList.add('hidden'); const b = $(`nav-${t}`); if (b) b.classList.remove('active'); });
+    $(`section-${tab}`).classList.remove('hidden');
+    const ab = $(`nav-${tab}`); if (ab) ab.classList.add('active');
+    if (tab === 'tasks_builder') renderQuestionsBuilder();
+    if (tab === 'student_portal') initStudentPortal();
+    if (tab === 'choraklik') renderQuarterTable();
+    if (tab === 'monitoring') renderMonitoring();
+    if (tab === 'arxiv') renderArchive();
+}
+
+function syncTypeButtons() {
+    const isB = state.assessmentType === 'BSB';
+    $('btn-type-bsb').className = 'px-3.5 py-1.5 rounded-lg text-xs ' + (isB ? 'font-bold bg-sky-500 text-white' : 'font-semibold text-slate-600');
+    $('btn-type-chsb').className = 'px-3.5 py-1.5 rounded-lg text-xs ' + (!isB ? 'font-bold bg-sky-500 text-white' : 'font-semibold text-slate-600');
+    $('bsb-number-wrapper').classList.toggle('opacity-40', !isB);
+    $('bsb-number-wrapper').classList.toggle('pointer-events-none', !isB);
+}
+
+function setAssessmentType(type) {
+    state.assessmentType = type;
+    loadOrCreateCurrentDb();
+    renderAllUI();
+}
+
+function updateUIHeaders() {
+    const totalMax = maxOf(state.tasks), code = getClassCode(), cls = `${code}-sinf`, wt = getWorkType();
+    $('active-db-badge').textContent = `Baza: ${code}`;
+    $('summary-subject').textContent = state.subject;
+    $('summary-class').textContent = cls;
+    $('summary-quarter').textContent = `${state.quarter} (${wt})`;
+    $('summary-max-badge').textContent = `${totalMax} ball`;
+    $('tasks-card-title').textContent = `${state.assessmentType} Topshiriqlari Maksimal Ballari`;
+    $('tasks-card-subtitle').textContent = `• ${state.tasks.length} ta topshiriq`;
+    $('display-task-count').textContent = state.tasks.length;
+    $('student-count-pill').textContent = `${state.students.length} ta o'quvchi`;
+    $('students-card-meta').textContent = `• ${state.students.length} ta • ${cls}`;
+    $('vedomost-class-title').textContent = `${cls} (${state.subject} — ${wt})`;
+    $('builder-context-badge').textContent = `${code} • ${state.subject} • ${wt}`;
+    $('exam-access-code').textContent = `${code}-${state.subject.slice(0, 3).toUpperCase()}-${wt}`;
+    setValid('val-school', state.school.length > 2, 'Maktab nomi');
+    setValid('val-teacher', state.teacher.length > 2, "Fan o'qituvchisi");
+    setValid('val-students', state.students.length > 0, "O'quvchilar ro'yxati");
+}
+function setValid(id, ok, label) {
+    const el = $(id);
+    el.className = ok ? 'flex items-center gap-1.5 text-emerald-600 font-semibold' : 'flex items-center gap-1.5 text-slate-400';
+    el.innerHTML = ok ? `<i class="fa-solid fa-circle-check text-xs"></i> ${label}` : `<i class="fa-regular fa-circle text-[10px]"></i> ${label}`;
+}
+function toggleSignatures() { $('signatures-body').classList.toggle('hidden'); $('sig-chevron').classList.toggle('rotate-180'); }
+
+/* ===================== TOPSHIRIQ BALLARI ===================== */
+function setTaskCount(count) {
+    if (count < 1 || count > 15) return;
+    const cur = state.tasks.length;
+    if (count > cur) {
+        for (let i = cur; i < count; i++) {
+            state.tasks.push(10);
+            state.students.forEach(s => s.scores.push(0));
+            state.questions.push({ text: `${i + 1}-topshiriq savoli matnini kiriting`, type: 'mcq', options: ['A variant', 'B variant', 'C variant', 'D variant'], correct: 'A', maxScore: 10 });
+        }
+    } else if (count < cur) {
+        if (!confirm(`Topshiriqlar ${cur} tadan ${count} taga kamaytiriladi. Olib tashlangan topshiriqlarning ballari va savollari o'chadi. Davom etasizmi?`)) return;
+        state.tasks = state.tasks.slice(0, count);
+        state.students.forEach(s => s.scores = s.scores.slice(0, count));
+        state.questions = state.questions.slice(0, count);
+    }
+    renderTasksGrid(); renderQuestionsBuilder(); updateUIHeaders(); saveCurrentClassDatabase(false);
+}
+function changeTaskCount(d) { setTaskCount(state.tasks.length + d); }
+
+function updateTaskMaxScore(i, v, direct = false) {
+    let val = direct ? parseFloat(v) : state.tasks[i] + v;
+    if (isNaN(val) || val < 1) val = 1;
+    if (val > 100) val = 100;
+    state.tasks[i] = val;
+    if (state.questions[i]) state.questions[i].maxScore = val;
+    state.students.forEach(s => { if (s.scores[i] > val) s.scores[i] = val; });
+    renderTasksGrid(); renderQuestionsBuilder(); updateUIHeaders(); saveCurrentClassDatabase(false);
+}
+
+function removeTask(i) {
+    if (state.tasks.length <= 1) { showToast("Kamida 1 ta topshiriq bo'lishi shart", 'warning'); return; }
+    if (!confirm(`${i + 1}-topshiriq o'chirilsinmi? Barcha o'quvchilarning shu topshiriq ballari ham o'chadi.`)) return;
+    state.tasks.splice(i, 1); state.questions.splice(i, 1);
+    state.students.forEach(s => s.scores.splice(i, 1));
+    renderTasksGrid(); renderQuestionsBuilder(); updateUIHeaders(); saveCurrentClassDatabase(false);
+}
+
+function applyTotalPreset(total) {
+    const n = state.tasks.length, base = Math.floor(total / n), rem = total % n;
+    state.tasks = state.tasks.map((_, i) => base + (i < rem ? 1 : 0));
+    state.questions.forEach((q, i) => q.maxScore = state.tasks[i]);
+    state.students.forEach(s => s.scores = s.scores.map((v, i) => Math.min(v, state.tasks[i])));
+    renderTasksGrid(); renderQuestionsBuilder(); updateUIHeaders(); saveCurrentClassDatabase(false);
+}
+
+function renderTasksGrid() {
+    const total = maxOf(state.tasks);
+    [25, 40, 50].forEach(p => $(`preset-${p}`).className = 'btn !py-1.5 ' + (p === total ? 'border border-sky-300 bg-sky-50 text-sky-600' : 'btn-out'));
+    $('tasks-grid').innerHTML = state.tasks.map((score, i) => `
+      <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 flex flex-col items-center hover:border-sky-300 transition-all">
+        <div class="w-full flex items-center justify-between mb-2"><span class="text-xs font-bold text-slate-600">${i + 1}-topshiriq</span>
+          <button onclick="removeTask(${i})" class="text-slate-300 hover:text-rose-500 text-xs"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="flex items-center gap-1.5 w-full">
+          <button onclick="updateTaskMaxScore(${i}, -1)" class="w-7 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 font-bold text-xs shrink-0">−</button>
+          <input type="number" value="${score}" min="1" max="100" onchange="updateTaskMaxScore(${i}, this.value, true)" class="w-full h-8 text-center rounded-lg border border-slate-200 bg-white font-extrabold text-sm">
+          <button onclick="updateTaskMaxScore(${i}, 1)" class="w-7 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 font-bold text-xs shrink-0">+</button></div>
+        <span class="text-[10px] text-slate-400 font-medium mt-2">maksimal ball</span>
+      </div>`).join('') + `
+      <button onclick="changeTaskCount(1)" class="rounded-2xl border-2 border-dashed border-sky-300 bg-sky-50 hover:bg-sky-100 p-3.5 flex flex-col items-center justify-center min-h-[112px] text-sky-600">
+        <i class="fa-solid fa-plus text-sm mb-1.5"></i><span class="text-xs font-bold">Topshiriq qo'shish</span><span class="text-[10px] text-slate-400">${state.tasks.length + 1}-topshiriq</span></button>
+      <div class="rounded-2xl border-2 border-lime-500 bg-lime-50 p-3.5 flex flex-col items-center justify-center min-h-[112px] text-center">
+        <span class="text-[10px] font-extrabold text-lime-700 uppercase tracking-wider">JAMI BALL</span>
+        <div class="text-2xl font-extrabold text-lime-700 my-0.5">${total} b.</div><span class="text-[11px] font-semibold text-lime-600">${state.tasks.length} ta topshiriq</span></div>`;
+}
+
+/* ===================== O'QUVCHILAR ===================== */
+function newId(p = 'st') { return `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`; }
+function makeStudent(name, p = 'st') { return { id: newId(p), name, scores: state.tasks.map(() => 0), submittedAt: null }; }
+
+function addSingleStudent() {
+    const inp = $('new-student-input'), name = inp.value.trim();
+    if (!name) return;
+    state.students.push(makeStudent(name));
+    inp.value = '';
+    renderStudentsList(); updateUIHeaders(); saveCurrentClassDatabase(false);
+}
+function removeStudent(id) {
+    const s = state.students.find(x => x.id === id);
+    if (s && !confirm(`«${s.name}» ro'yxatdan o'chirilsinmi?`)) return;
+    state.students = state.students.filter(x => x.id !== id);
+    renderStudentsList(); updateUIHeaders(); saveCurrentClassDatabase(false);
+}
+function loadDemoStudents() {
+    if (state.students.length && !confirm("Joriy o'quvchilar ro'yxati va ballari namuna ro'yxat bilan almashtiriladi. Davom etasizmi?")) return;
+    state.students = ["Abduvahobov Sardorbek","Alimova Sevinch","Bahodirov Jasurbek","Ergasheva Madinabonu","Karimov Azizbek","Mirzayeva Nilufar","Normurodov Doston","Qodirova Shabnam"]
+        .map(n => makeStudent(n, 'demo'));
+    renderStudentsList(); updateUIHeaders(); saveCurrentClassDatabase(true);
+}
+function openPasteModal() { $('paste-modal').classList.remove('hidden'); $('paste-modal').classList.add('flex'); }
+function closePasteModal() { $('paste-modal').classList.add('hidden'); $('paste-modal').classList.remove('flex'); }
+function processPastedStudents() {
+    const lines = $('paste-textarea').value.split(/\r?\n/).map(l => l.replace(/^\s*\d+[\.\)\-\s]+/, '').trim()).filter(l => l.length > 1);
+    if (!lines.length) { showToast("Matnda o'quvchi ismlari topilmadi", 'warning'); return; }
+    lines.forEach(n => state.students.push(makeStudent(n)));
+    $('paste-textarea').value = '';
+    closePasteModal();
+    renderStudentsList(); updateUIHeaders(); saveCurrentClassDatabase(true);
+}
+function handleDrop(e) { e.preventDefault(); if (e.dataTransfer.files.length) parseExcelFile(e.dataTransfer.files[0]); }
+function handleExcelUpload(e) { if (e.target.files.length) { parseExcelFile(e.target.files[0]); e.target.value = ''; } }
+
+function parseExcelFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+        try {
+            const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+            let added = 0;
+            rows.forEach(row => {
+                if (!row || !row.length) return;
+                const cand = row.find(c => typeof c === 'string' && c.trim().length > 3 && !/^(№|F\.I\.Sh|Ism|O'quvchi|Jami)/i.test(c.trim()));
+                if (cand) { state.students.push(makeStudent(cand.trim(), 'xl')); added++; }
+            });
+            if (added) { renderStudentsList(); updateUIHeaders(); saveCurrentClassDatabase(false); showToast(`${added} ta o'quvchi qo'shildi`, 'success'); }
+            else showToast("Faylda o'quvchi ismlari topilmadi", 'warning');
+        } catch (err) { showToast("Excel faylni o'qishda xatolik", 'error'); }
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+function renderStudentsList() {
+    const c = $('students-list-container'), cls = `${getClassCode()}-sinf`;
+    if (!state.students.length) {
+        c.innerHTML = `<div class="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 py-8 px-4 text-center space-y-2">
+          <div class="text-xs font-extrabold text-slate-700">${cls} bazasida hali o'quvchilar yo'q</div>
+          <p class="text-[11px] text-slate-400">Excel yuklang (yoki faylni shu yerga tashlang), matndan qo'shing yoki «Namuna ro'yxat» tugmasini bosing.</p></div>`;
+        return;
+    }
+    c.innerHTML = `<div class="rounded-2xl border border-slate-200 overflow-hidden bg-white max-h-[300px] overflow-y-auto divide-y divide-slate-100">
+      ${state.students.map((s, i) => `<div class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50">
+        <div class="flex items-center gap-3"><span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 font-bold text-[11px] flex items-center justify-center">${i + 1}</span>
+          <span class="text-xs font-semibold text-slate-800">${esc(s.name)}</span>
+          ${s.submittedAt ? `<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] font-bold">Onlayn yechgan (${esc(s.submittedAt)})</span>` : ''}</div>
+        <button onclick="removeStudent('${esc(s.id)}')" class="text-slate-400 hover:text-rose-500 p-1.5 rounded-lg"><i class="fa-solid fa-trash-can text-xs"></i></button></div>`).join('')}</div>`;
+}
+
+/* ===================== TEST TUZUVCHI ===================== */
+const QTYPES = [['mcq', 'Test (A, B, C, D)'], ['short', 'Qisqa javob / Raqam'], ['xlsx_table', 'Excel: jadval ma\'lumotlari'], ['xlsx_formula', 'Excel: formulalar'], ['xlsx_chart', 'Excel: diagrammalar'], ['sql', 'Access: SQL so\'rov'], ['manual', 'Qo\'lda (o\'qituvchi baholaydi)']];
+const FILE_TYPES = ['xlsx_table', 'xlsx_formula', 'xlsx_chart'];
+function cfgOf(q) { if (!q.cfg || typeof q.cfg !== 'object') q.cfg = {}; return q.cfg; }
+function cfgInput(i, key, label, ph, val, wide) {
+    return `<label class="block ${wide ? 'sm:col-span-2' : ''}"><span class="lbl">${label}</span><input type="text" value="${esc(val)}" placeholder="${esc(ph)}" onchange="updateCfg(${i},'${key}',this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold outline-none focus:border-sky-500"></label>`;
+}
+function slotSel(i, c) {
+    return `<label class="block"><span class="lbl">Qaysi fayl</span><select onchange="updateCfg(${i},'slot',this.value)" class="sel"><option value="1" ${c.slot != 2 ? 'selected' : ''}>1-fayl (Excel)</option><option value="2" ${c.slot == 2 ? 'selected' : ''}>2-fayl (Access eksporti)</option></select></label>`;
+}
+function renderCfg(q, i) {
+    const c = cfgOf(q), t = q.type, slot = c.slot == 2 ? 2 : 1;
+    const et = (state.etalon || {})['s' + slot];
+    const flag = FILE_TYPES.includes(t) ? `<div class="text-[11px] font-bold ${et ? 'text-emerald-700' : 'text-amber-700'}">${et ? '✓ Etalon fayl yuklangan' : `⚠ ${slot}-etalon fayl yuklanmagan — yuqorida yuklang, aks holda bu topshiriq tekshirilmaydi`}</div>` : '';
+    let body = '';
+    if (t === 'xlsx_table') body = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${slotSel(i, c)}${cfgInput(i, 'sheet', 'Varaq nomi (ixtiyoriy)', 'masalan: books', c.sheet || '')}${cfgInput(i, 'range', 'Tekshiriladigan diapazon', 'A1:D6 (bo\'sh = etalondagi hamma katak)', c.range || '')}</div>`;
+    else if (t === 'xlsx_formula') body = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${slotSel(i, c)}${cfgInput(i, 'range', 'Formulali kataklar', 'E2:E6 (bo\'sh = etalondagi hamma formula)', c.range || '', true)}</div>`;
+    else if (t === 'xlsx_chart') body = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${slotSel(i, c)}${cfgInput(i, 'charts', 'Diagramma nomlari (; bilan ajrating)', 'Main_info; C diagramma', c.charts || '', true)}</div>`;
+    else if (t === 'sql') body = `<div class="grid grid-cols-1 gap-2">${cfgInput(i, 'sql', "To'g'ri SQL so'rov (etalon)", 'SELECT book_id, [Book name] FROM books WHERE Language="english"', c.sql || '', true)}</div>`;
+    else if (t === 'manual') body = `<div class="text-[11px] font-semibold text-slate-500">Bu topshiriq avtomatik tekshirilmaydi — ballni vedomostda o'zingiz qo'yasiz.</div>`;
+    return body + flag;
+}
+function renderQuestionsBuilder() {
+    while (state.questions.length < state.tasks.length) {
+        const i = state.questions.length;
+        state.questions.push({ text: `${i + 1}-topshiriq savoli`, type: 'mcq', options: ['A variant', 'B variant', 'C variant', 'D variant'], correct: 'A', maxScore: state.tasks[i] || 10 });
+    }
+    renderBuilderPanel();
+    $('questions-builder-list').innerHTML = state.questions.map((q, i) => `
+      <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-sky-700 bg-sky-100 px-2.5 py-1 rounded-lg">${i + 1}-topshiriq (${state.tasks[i]} ball)</span>
+          <select onchange="changeQuestionType(${i}, this.value)" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold">
+            ${QTYPES.map(([v, l]) => `<option value="${v}" ${q.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <textarea rows="${q.text && q.text.length > 140 ? 4 : 2}" onchange="updateQuestionField(${i}, 'text', this.value)" placeholder="Savol matnini kiriting..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold outline-none focus:border-sky-500">${esc(q.text)}</textarea>
+        ${q.type === 'mcq' ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${['A','B','C','D'].map((k, o) => `<div class="flex items-center gap-2 px-3 py-1.5 rounded-xl border ${q.correct === k ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white'}">
+            <input type="radio" name="correct_${i}" ${q.correct === k ? 'checked' : ''} onchange="updateQuestionField(${i}, 'correct', '${k}', true)" title="To'g'ri javob">
+            <span class="text-xs font-bold text-slate-600">${k})</span>
+            <input type="text" value="${esc(q.options[o])}" onchange="updateQuestionOption(${i}, ${o}, this.value)" class="flex-1 text-xs outline-none bg-transparent"></div>`).join('')}</div>`
+        : q.type === 'short' ? `<div class="flex items-center gap-2"><span class="text-xs font-bold text-emerald-700">To'g'ri javob kaliti:</span>
+            <input type="text" value="${esc(q.correct)}" onchange="updateQuestionField(${i}, 'correct', this.value)" placeholder="Masalan: 1024 yoki Python" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-xs font-bold outline-none"></div>`
+        : renderCfg(q, i)}
+      </div>`).join('');
+}
+function changeQuestionType(i, type) {
+    const q = state.questions[i];
+    q.type = type; q.correct = type === 'mcq' ? 'A' : '';
+    q.cfg = defaultCfg(type, q.text);
+    renderQuestionsBuilder(); saveCurrentClassDatabase(false);
+}
+function updateCfg(i, k, v) { cfgOf(state.questions[i])[k] = v; saveCurrentClassDatabase(false); renderQuestionsBuilder(); }
+function updateQuestionField(i, f, v, rerender = false) {
+    state.questions[i][f] = v;
+    saveCurrentClassDatabase(false);
+    if (rerender) renderQuestionsBuilder();
+}
+function updateQuestionOption(q, o, v) { state.questions[q].options[o] = v; saveCurrentClassDatabase(false); }
+function addBuilderQuestion() { changeTaskCount(1); }
+function saveQuestionsToDb() {
+    saveCurrentClassDatabase(false);
+    showToast(`${getClassCode()}-sinf topshiriqlari saqlandi va o'quvchilar uchun ochildi!`, 'success');
+}
+function copyStudentLink() {
+    const url = new URL(location.href);
+    url.search = '';
+    url.searchParams.set('mode', 'student');
+    url.searchParams.set('class', getClassCode());
+    const fbu = localStorage.getItem(P + 'fb_url'); if (fbu) { url.searchParams.set('fb', fbu); url.searchParams.set('sc', schoolCode()); }
+    const text = url.toString();
+    if (location.protocol === 'file:') alert("DIQQAT: bu fayl kompyuteringizdan (file://) ochilgan, shuning uchun havola boshqa qurilmalarda ISHLAMAYDI. Faylni internetga joylang (Netlify Drop, GitHub Pages yoki Firebase Hosting) va o'sha manzildan oching.");
+    else if (!isCloudConnected) alert("DIQQAT: Bulut baza ulanmagan. O'quvchi telefonida sizning ma'lumotlaringiz bo'lmaydi. Yuqoridagi «Lokal baza» tugmasi orqali Firebase ni ulang.");
+    const done = () => showToast("O'quvchi havolasi nusxalandi!", 'info');
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done).catch(() => prompt('Havolani nusxalang:', text));
+    else prompt('Havolani nusxalang:', text);
+}
+
+/* ===================== PDF → AVTOMATIK TOPSHIRIQ, ETALON, TEKSHIRISH ===================== */
+const normApos = s => String(s || '').toLowerCase().replace(/[‘’ʻʼ`´]/g, "'");
+function renderBuilderPanel() {
+    const ps = $('pdf-status'), es = $('etalon-status');
+    if (!ps || !es) return;
+    ps.innerHTML = state.pdfName
+        ? `<i class="fa-solid fa-circle-check text-emerald-600"></i> ${esc(state.pdfName)} — ${state.pdfData ? "o'quvchilarga PDF ko'rinishida ham beriladi" : "PDF hajmi katta (1,2 MB dan ortiq): o'quvchilarga faqat topshiriq matni beriladi"}`
+        : 'PDF hali yuklanmagan.';
+    const et = state.etalon || {};
+    es.innerHTML = [1, 2].map(s => { const e = et['s' + s];
+        return `<span class="px-2.5 py-1 rounded-lg border ${e ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white border-slate-200 text-slate-500'}">${s}-fayl: ${e ? '✓ ' + esc(e.name || '') + ` (${arr(e.sheets).length} varaq, ${arr(e.charts).length} diagramma)` : 'yuklanmagan'}</span>`; }).join('');
+}
+async function extractPdfText(buf) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    let out = '';
+    for (let p = 1; p <= pdf.numPages; p++) {
+        const tc = await (await pdf.getPage(p)).getTextContent();
+        const rows = {};
+        tc.items.forEach(it => { const y = Math.round(it.transform[5] / 3); (rows[y] = rows[y] || []).push(it); });
+        out += Object.keys(rows).map(Number).sort((a, b) => b - a)
+            .map(y => { let line = '', end = null;
+                rows[y].sort((a, b) => a.transform[4] - b.transform[4]).forEach(it => {
+                    if (end !== null && it.transform[4] - end > (it.height || 10) * 0.2 && !line.endsWith(' ') && !it.str.startsWith(' ')) line += ' ';
+                    line += it.str; end = it.transform[4] + (it.width || 0); });
+                return line; }).join('\n') + '\n';
+    }
+    return out;
+}
+function parseBsbText(raw) {
+    let t = String(raw).replace(/\d{8,}\s*(?:eMaktab|eMakta|eMakt|eMak|eMa|eM|e)?/g, ' ');
+    const cut = t.search(/Baholash mezoni/i); if (cut > 0) t = t.slice(0, cut);
+    const cp = t.replace(/\s+/g, '');
+    const info = { bsb: (/(\d)-?BSB/i.exec(cp) || [])[1], grade: (/(\d{1,2})-?sinf/i.exec(cp) || [])[1], informatika: /informatika/i.test(cp) };
+    const TS = 't\\s*o\\s*p\\s*s\\s*h\\s*i\\s*r\\s*i\\s*q';
+    const tasks = [], re = new RegExp('(\\d+)\\s*-\\s*' + TS + '\\s*\\.\\s*([\\s\\S]*?)(?=\\d+\\s*-\\s*' + TS + '\\s*\\.|$)', 'gi');
+    let m;
+    while ((m = re.exec(t))) {
+        let body = m[2].replace(/\s+/g, ' ').trim();
+        const pm = /\[\s*(\d+(?:[.,]\d+)?)\s*b\s*a\s*l\s*l\s*\]/i.exec(body);
+        const pts = pm ? parseFloat(pm[1].replace(',', '.')) : 5;
+        body = body.replace(/\[\s*\d+(?:[.,]\d+)?\s*b\s*a\s*l\s*l\s*\]/gi, '').trim();
+        if (body.length > 700) body = body.slice(0, 700) + '…';
+        tasks.push({ n: +m[1], pts, text: body });
+    }
+    return { info, tasks };
+}
+function guessType(text) {
+    const x = normApos(text);
+    if (/so'rov/.test(x)) return 'sql';
+    if (/diagramma|grafik/.test(x)) return 'xlsx_chart';
+    if (/formula/.test(x)) return 'xlsx_formula';
+    if (/access/.test(x)) return 'xlsx_table';
+    if (/excel|katakcha/.test(x)) return 'xlsx_table';
+    return 'manual';
+}
+function defaultCfg(type, text) {
+    const raw = String(text || ''), isAcc = /access/i.test(raw);
+    if (type === 'xlsx_table') {
+        const rg = /[A-Za-z]+\d+\s*:\s*[A-Za-z]+\d+/.exec(raw), tb = /(\w+)\s+nomli\s+jadval/i.exec(raw);
+        return { slot: isAcc ? 2 : 1, sheet: isAcc && tb ? tb[1] : '', range: !isAcc && rg ? rg[0].replace(/\s/g, '').toUpperCase() : '' };
+    }
+    if (type === 'xlsx_formula') return { slot: 1, range: '' };
+    if (type === 'xlsx_chart') {
+        const names = [], a = /([A-Za-z_]\w*)\s+nomli\s+diagramma/i.exec(raw), b = /\b([A-Z])\s+diagramma\s+deb/.exec(raw);
+        if (a) names.push(a[1]); if (b) names.push(b[1] + ' diagramma');
+        return { slot: 1, charts: names.join('; ') };
+    }
+    if (type === 'sql') {
+        const sql = /ingliz va rus/i.test(raw) ? 'SELECT book_id, [Book name], Author, Language FROM books WHERE Language="english" OR Language="russian";' : '';
+        return { sql };
+    }
+    return {};
+}
+function readAsDataURL(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); }); }
+async function handleBsbPdf(e) {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    if (typeof pdfjsLib === 'undefined') { showToast("PDF kutubxonasi yuklanmadi — internetni tekshiring", 'error'); return; }
+    showToast('PDF o\'qilmoqda...', 'info');
+    try {
+        const text = await extractPdfText(await file.arrayBuffer());
+        const parsed = parseBsbText(text);
+        const dataUrl = file.size <= 1.2 * 1024 * 1024 ? await readAsDataURL(file) : null;
+        applyParsedBsb(parsed, dataUrl, file.name);
+    } catch (err) { console.error(err); showToast("PDF ni o'qib bo'lmadi: " + err.message, 'error'); }
+}
+function applyParsedBsb(p, dataUrl, name) {
+    if (!p.tasks.length) { showToast("PDF dan topshiriqlar topilmadi. Matn «1-topshiriq.» ko'rinishida yozilganini tekshiring (skaner qilingan rasm bo'lmasin).", 'error'); return; }
+    let changed = state.assessmentType !== 'BSB';
+    state.assessmentType = 'BSB';
+    if (p.info.bsb && /^[1-4]$/.test(p.info.bsb)) { const v = p.info.bsb + '-BSB'; if (state.bsbNum !== v) { $('select-bsb-num').value = v; changed = true; } }
+    if (p.info.grade) { const g = p.info.grade + '-sinf'; if (state.grade !== g && [...$('select-grade').options].some(o => o.value === g)) { $('select-grade').value = g; changed = true; } }
+    if (p.info.informatika && state.subject !== 'Informatika va AT') { $('select-subject').value = 'Informatika va AT'; changed = true; }
+    if (changed) switchClassContext();
+    if (state.students.some(s => s.submittedAt) && !confirm(`${getClassCode()}-sinf (${getWorkType()}) uchun o'quvchilar natijalari bor. Yangi PDF yuklansa ballar nolga tushadi. Davom etasizmi?`)) return;
+    state.tasks = p.tasks.map(t => t.pts);
+    state.students.forEach(s => { s.scores = state.tasks.map(() => 0); s.submittedAt = null; s.notes = []; });
+    state.questions = p.tasks.map(t => { const type = guessType(t.text);
+        return { text: t.text, type, options: ['A variant', 'B variant', 'C variant', 'D variant'], correct: '', maxScore: t.pts, cfg: defaultCfg(type, t.text) }; });
+    state.pdfName = name; state.pdfData = dataUrl;
+    renderAllUI();
+    saveCurrentClassDatabase(false);
+    const need = state.questions.some(q => FILE_TYPES.includes(q.type)) && !(state.etalon && (state.etalon.s1 || state.etalon.s2));
+    showToast(`${p.tasks.length} ta topshiriq (${sumOf(state.tasks)} ball) o'quvchilarga ochildi!` + (need ? ' Endi etalon faylni yuklang.' : ''), need ? 'warning' : 'success');
+    if (!isCloudConnected) setTimeout(() => showToast("Bulut baza ulanmagan: o'quvchi telefoni topshiriqni ko'rishi uchun Firebase ni ulang", 'warning'), 3200);
+}
+async function handleEtalon(slot, e) {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try {
+        const snap = await snapshotXlsx(await f.arrayBuffer());
+        snap.name = f.name;
+        state.etalon = state.etalon || {};
+        state.etalon['s' + slot] = snap;
+        saveCurrentClassDatabase(false);
+        renderQuestionsBuilder();
+        showToast(`${slot}-etalon o'qildi: ${arr(snap.sheets).length} varaq, ${arr(snap.charts).length} diagramma`, 'success');
+    } catch (err) { console.error(err); showToast("Faylni o'qib bo'lmadi (.xlsx bo'lishi kerak): " + err.message, 'error'); }
+}
+async function snapshotXlsx(buf) {
+    const wb = XLSX.read(buf, { type: 'array', cellFormula: true, cellDates: false });
+    const sheets = wb.SheetNames.map(name => {
+        const ws = wb.Sheets[name], cells = {};
+        Object.keys(ws).forEach(a => {
+            if (a[0] === '!') return;
+            const c = ws[a]; let v = c.v;
+            if (v instanceof Date) v = v.toISOString();
+            if (v === undefined || v === null || (typeof v === 'number' && !isFinite(v))) v = '';
+            if (v === '' && !c.f) return;
+            cells[a] = { v, f: c.f ? String(c.f) : '' };
+        });
+        return { name, cells };
+    });
+    const charts = [];
+    try {
+        const zip = await JSZip.loadAsync(buf);
+        const CN = 'http://schemas.openxmlformats.org/drawingml/2006/chart', AN = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+        const names = Object.keys(zip.files).filter(n => /^xl\/charts\/chart\d+\.xml$/.test(n)).sort();
+        for (const n of names) {
+            const doc = new DOMParser().parseFromString(await zip.files[n].async('string'), 'application/xml');
+            const te = doc.getElementsByTagNameNS(CN, 'title')[0];
+            let title = '';
+            if (te) { title = [...te.getElementsByTagNameNS(AN, 't')].map(x => x.textContent).join(''); if (!title) { const v = te.getElementsByTagNameNS(CN, 'v')[0]; title = v ? v.textContent : ''; } }
+            const refs = [...doc.getElementsByTagNameNS(CN, 'val')].map(v => { const f = v.getElementsByTagNameNS(CN, 'f')[0]; return f ? f.textContent : ''; }).filter(Boolean);
+            charts.push({ title: title.trim(), refs });
+        }
+    } catch (e) { /* .xls yoki diagrammasiz fayl */ }
+    return { sheets, charts };
+}
+
+/* ---- tekshirish yordamchilari ---- */
+const normName = s => String(s || '').toLowerCase().replace(/[\s_]+/g, '');
+const normRef = s => String(s || '').replace(/^.*!/, '').replace(/\$/g, '').replace(/'/g, '').toUpperCase();
+function cellKey(c) {
+    if (!c) return '';
+    const v = c.v;
+    if (typeof v === 'number') return 'n' + Math.round(v * 1e6) / 1e6;
+    const s = String(v ?? '').trim();
+    if (/^-?\d+([.,]\d+)?$/.test(s)) return 'n' + Math.round(parseFloat(s.replace(',', '.')) * 1e6) / 1e6;
+    return 't' + s.toLowerCase().replace(/\s+/g, ' ');
+}
+function rangeAddrs(r) {
+    const out = [];
+    try { const d = XLSX.utils.decode_range(String(r).replace(/\$/g, '').toUpperCase());
+        for (let R = d.s.r; R <= d.e.r; R++) for (let C = d.s.c; C <= d.e.c; C++) out.push(XLSX.utils.encode_cell({ r: R, c: C })); } catch (e) {}
+    return out;
+}
+function sortAddrs(a) { return a.sort((x, y) => { const p = XLSX.utils.decode_cell(x), q = XLSX.utils.decode_cell(y); return p.r - q.r || p.c - q.c; }); }
+function pickSheet(snap, name) {
+    const ss = arr(snap.sheets);
+    return (name && ss.find(s => normName(s.name) === normName(name))) || ss[0] || { cells: {} };
+}
+function parseSql(s) {
+    s = String(s || '').replace(/\s+/g, ' ').replace(/;/g, ' ').trim();
+    const m = /^\s*select\s+(.+?)\s+from\s+(.+)$/i.exec(s);
+    if (!m) return null;
+    const fields = new Set(m[1].split(',').map(f => f.split(/\s+as\s+/i)[0].trim().replace(/[\[\]"`()]/g, '').replace(/^\w+\./, '').trim().toLowerCase()).filter(Boolean));
+    const tm = /^\(*\s*\[?([\w ]+?)\]?\s*(?:where|order|group|$|\))/i.exec(m[2]);
+    const table = (tm ? tm[1] : m[2].split(/\s+/)[0]).replace(/[\[\]"`();]/g, '').trim().toLowerCase();
+    const wi = m[2].search(/\bwhere\b/i), where = wi >= 0 ? m[2].slice(wi) : '';
+    const lits = new Set();
+    for (const x of where.matchAll(/(["'])(.*?)\1/g)) lits.add(x[2].trim().toLowerCase());
+    for (const x of where.matchAll(/[=<>]\s*(-?\d+(?:\.\d+)?)/g)) lits.add('#' + x[1]);
+    return { fields, table, lits };
+}
+const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
+function gradeQuestion(db, q, i, snaps) {
+    const max = Number(db.tasks[i]) || 10, c = q.cfg || {};
+    const R = (f, note) => ({ score: Math.max(0, Math.min(max, r1(f * max))), note });
+    if (q.type === 'mcq') {
+        const sel = document.querySelector(`input[name="portal_ans_${i}"]:checked`);
+        const ok = sel && sel.value.toUpperCase() === String(q.correct || '').trim().toUpperCase();
+        return R(ok ? 1 : 0, ok ? "To'g'ri" : (sel ? "Noto'g'ri" : 'Javob berilmadi'));
+    }
+    if (q.type === 'short') {
+        const el = $(`portal_short_${i}`), norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const a = norm(el && el.value), ok = a !== '' && a === norm(q.correct);
+        return R(ok ? 1 : 0, ok ? "To'g'ri" : (a ? "Noto'g'ri" : 'Javob berilmadi'));
+    }
+    if (q.type === 'manual') return R(0, "O'qituvchi tekshiradi");
+    if (q.type === 'sql') {
+        const el = $(`portal_sql_${i}`), got = parseSql(el && el.value), exp = parseSql(c.sql);
+        if (!el || !el.value.trim()) return R(0, 'So\'rov yozilmadi');
+        if (!exp) return R(0, "Etalon SQL kiritilmagan — o'qituvchi tekshiradi");
+        if (!got) return R(0, "SELECT ... FROM ... ko'rinishida emas");
+        let f = 0; const parts = [];
+        if (got.table === exp.table) { f += 0.5; parts.push("so'rov yaratilgan"); } else parts.push(`jadval noto'g'ri (${exp.table} kerak)`);
+        if (got.table === exp.table && sameSet(got.fields, exp.fields)) { f += 0.25; parts.push("maydonlar to'g'ri"); } else parts.push("maydonlar noto'g'ri");
+        if (got.table === exp.table && sameSet(got.lits, exp.lits)) { f += 0.25; parts.push("shart to'g'ri"); } else parts.push("shart noto'g'ri");
+        return R(f, parts.join(', '));
+    }
+    // Excel turlari
+    const slot = String(c.slot == 2 ? 2 : 1), st = snaps[slot], et = (db.etalon || {})['s' + slot];
+    if (!et) return R(0, "Etalon yo'q — o'qituvchi tekshiradi");
+    if (!st) return R(0, 'Fayl yuklanmadi');
+    if (st.error) return R(0, "Faylni o'qib bo'lmadi (.xlsx kerak)");
+    if (q.type === 'xlsx_table') {
+        const es = pickSheet(et, c.sheet), ss = pickSheet(st, c.sheet);
+        const addrs = (c.range ? rangeAddrs(c.range) : Object.keys(es.cells || {})).filter(a => (es.cells || {})[a]);
+        if (!addrs.length) return R(0, "Etalon varaq bo'sh");
+        const ok = addrs.filter(a => cellKey(es.cells[a]) === cellKey((ss.cells || {})[a])).length;
+        return R(ok / addrs.length, `${ok}/${addrs.length} katak to'g'ri`);
+    }
+    if (q.type === 'xlsx_formula') {
+        const es = pickSheet(et, c.sheet), ss = pickSheet(st, c.sheet), ec = es.cells || {}, sc = ss.cells || {};
+        const addrs = sortAddrs((c.range ? rangeAddrs(c.range) : Object.keys(ec).filter(a => ec[a].f)).filter(a => ec[a]));
+        if (!addrs.length) return R(0, "Etalonda formula yo'q");
+        const good = a => sc[a] && sc[a].f && cellKey(sc[a]) === cellKey(ec[a]);
+        let f;
+        if (addrs.length === 1) f = good(addrs[0]) ? 1 : 0;
+        else f = (good(addrs[0]) ? 0.5 : 0) + 0.5 * addrs.slice(1).filter(good).length / (addrs.length - 1);
+        const n = addrs.filter(good).length;
+        return R(f, `${n}/${addrs.length} formula to'g'ri` + (addrs.some(a => sc[a] && !sc[a].f) ? " (ba'zi kataklarga formula emas, son yozilgan)" : ''));
+    }
+    if (q.type === 'xlsx_chart') {
+        const sc = arr(st.charts), ec = arr(et.charts);
+        const lines = String(c.charts || '').split(';').map(s => s.trim()).filter(Boolean).map(l => { const [t, r] = l.split('|').map(x => x.trim()); return { title: t, ref: r || '' }; });
+        if (!lines.length) {
+            if (!ec.length) return R(0, "Etalonda diagramma yo'q");
+            return R(Math.min(sc.length, ec.length) / ec.length, `${sc.length} ta diagramma topildi (${ec.length} ta kerak)`);
+        }
+        let total = 0; const notes = [];
+        lines.forEach(l => {
+            const nt = normName(l.title);
+            const sMatch = sc.find(ch => nt && normName(ch.title).includes(nt));
+            const eMatch = ec.find(ch => nt && normName(ch.title).includes(nt));
+            const expected = eMatch ? arr(eMatch.refs).map(normRef) : (l.ref ? [normRef(l.ref)] : []);
+            const dataOk = ch => expected.every(r => arr(ch.refs).map(normRef).includes(r));
+            let part = 0;
+            if (sMatch) part += 0.5;
+            if (expected.length ? sc.some(dataOk) : !!sMatch) part += 0.5;
+            total += part / lines.length;
+            notes.push(`${l.title}: ${part === 1 ? "to'g'ri" : part === 0 ? 'topilmadi' : sMatch ? "ma'lumot noto'g'ri" : "nomi noto'g'ri"}`);
+        });
+        return R(total, notes.join('; '));
+    }
+    return R(0, '');
+}
+
+/* ===================== O'QUVCHI OYNASI ===================== */
+function initStudentPortal() {
+    $('portal-result-card').classList.add('hidden');
+    $('portal-submit-wrapper').classList.remove('hidden');
+    const set = new Set([getClassCode()]);
+    Object.values(allDatabases).forEach(db => { if (db.classCode) set.add(db.classCode); });
+    const prev = $('portal-class-select').value;
+    const sel = Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const pick = set.has(prev) ? prev : getClassCode();
+    $('portal-class-select').innerHTML = sel.map(c => `<option value="${esc(c)}" ${c === pick ? 'selected' : ''}>${esc(c)}-sinf</option>`).join('');
+    loadPortalClassData();
+}
+function loadPortalClassData() {
+    const cls = $('portal-class-select').value;
+    const dbs = Object.values(allDatabases).filter(db => db.classCode === cls);
+    const cur = getCurrentDbKey();
+    $('portal-exam-select').innerHTML = dbs.map(db =>
+        `<option value="${esc(db.dbKey)}" ${db.dbKey === cur ? 'selected' : ''}>${esc(db.subject)} — ${esc(db.quarter)} (${esc(dbWorkType(db))})</option>`).join('');
+    loadPortalQuestions();
+}
+function portalHeaderHtml(db) {
+    const slots = new Set();
+    db.questions.forEach(q => { if (FILE_TYPES.includes(q.type)) slots.add(String((q.cfg && q.cfg.slot) == 2 ? 2 : 1)); });
+    let h = '';
+    if (db.pdfData) h += `<div class="flex flex-wrap items-center gap-3 p-3 rounded-2xl bg-indigo-50 border border-indigo-200"><i class="fa-solid fa-file-pdf text-rose-500 text-xl"></i><span class="text-xs font-bold text-indigo-900 flex-1 min-w-0 truncate">${esc(db.pdfName || 'BSB topshiriqlari.pdf')}</span><button type="button" onclick="openPortalPdf()" class="btn btn-soft">Topshiriq PDF sini ochish</button></div>`;
+    [...slots].sort().forEach(s => {
+        h += `<div class="p-4 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50 space-y-2">
+          <div class="text-xs font-extrabold text-emerald-800"><i class="fa-solid fa-file-excel"></i> ${s === '1' ? 'Bajargan Excel faylingizni yuklang (.xlsx)' : 'Access jadvalini Excel (.xlsx) ga eksport qilib yuklang'}</div>
+          <input type="file" id="portal_file_${s}" accept=".xlsx,.xlsm,.xls" class="text-xs w-full">
+          ${s === '2' ? `<div class="text-[11px] text-emerald-700">Access: Tashqi ma'lumotlar (External Data) → Excel orqali jadvalni eksport qiling.</div>` : ''}</div>`;
+    });
+    return h;
+}
+function openPortalPdf() {
+    const db = allDatabases[$('portal-exam-select').value];
+    if (!db || !db.pdfData) return;
+    try {
+        const bin = atob(db.pdfData.split(',')[1]), u = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        window.open(URL.createObjectURL(new Blob([u], { type: 'application/pdf' })), '_blank');
+    } catch (e) { showToast('PDF ochilmadi', 'error'); }
+}
+function loadPortalQuestions() {
+    const db = allDatabases[$('portal-exam-select').value];
+    const qc = $('portal-questions-container'), ss = $('portal-student-select');
+    $('portal-result-card').classList.add('hidden');
+    $('portal-submit-wrapper').classList.remove('hidden');
+    if (!db) { ss.innerHTML = ''; qc.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">Ushbu sinf uchun faol topshiriq topilmadi.</div>`; return; }
+    ss.innerHTML = db.students.length
+        ? db.students.map(s => `<option value="${esc(s.id)}">${esc(s.name)}${s.submittedAt ? ' ✓' : ''}</option>`).join('')
+        : `<option value="">O'quvchilar ro'yxati kiritilmagan</option>`;
+    qc.innerHTML = portalHeaderHtml(db) + db.questions.map((q, i) => `
+      <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
+        <div class="flex items-start justify-between gap-3"><span class="text-xs font-extrabold text-slate-800">${i + 1}. ${esc(q.text)}</span>
+          <span class="text-[11px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-md shrink-0">${esc(db.tasks[i])} ball</span></div>
+        ${q.type === 'mcq' ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${['A','B','C','D'].map((k, o) => `
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-sky-50 cursor-pointer text-xs font-medium">
+            <input type="radio" name="portal_ans_${i}" value="${k}" class="accent-emerald-600"><span class="font-bold">${k})</span> ${esc(q.options[o])}</label>`).join('')}</div>`
+        : q.type === 'short' ? `<input type="text" id="portal_short_${i}" placeholder="Javobingizni kiriting..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-500">`
+        : q.type === 'sql' ? `<textarea id="portal_sql_${i}" rows="3" placeholder="Access da so'rovni yarating, SQL View dagi matnni shu yerga nusxalab qo'ying" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono outline-none focus:border-emerald-500"></textarea>`
+        : q.type === 'manual' ? `<div class="text-[11px] font-semibold text-slate-500">Bu topshiriqni o'qituvchi o'zi tekshiradi.</div>`
+        : `<div class="text-[11px] font-semibold text-emerald-700"><i class="fa-solid fa-arrow-up"></i> Natija yuqorida yuklangan fayldan avtomatik tekshiriladi.</div>`}
+      </div>`).join('');
+}
+async function submitStudentExam() {
+    const dbKey = $('portal-exam-select').value, sid = $('portal-student-select').value;
+    const db = allDatabases[dbKey];
+    if (!db || !sid) { showToast("Avval sinf va o'quvchi F.I.Sh ni tanlang!", 'warning'); return; }
+    const student = db.students.find(s => s.id === sid);
+    if (!student) return;
+    if (student.submittedAt && !confirm(`${student.name} bu topshiriqni allaqachon topshirgan. Natija qayta yoziladi. Davom etasizmi?`)) return;
+    const btn = document.querySelector('#portal-submit-wrapper button'), old = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Tekshirilmoqda...';
+    try {
+        const snaps = {};
+        for (const s of ['1', '2']) {
+            const f = $('portal_file_' + s);
+            if (f && f.files[0]) { try { snaps[s] = await snapshotXlsx(await f.files[0].arrayBuffer()); } catch (e) { console.error(e); snaps[s] = { error: true }; } }
+        }
+        const results = db.questions.map((q, i) => gradeQuestion(db, q, i, snaps));
+        const earned = results.map(r => r.score);
+        student.scores = earned;
+        student.notes = results.map(r => r.note || '');
+        student.submittedAt = new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+        db.rev = Date.now();
+        db.updatedAt = new Date().toLocaleString('uz-UZ');
+        if (dbKey === getCurrentDbKey()) {
+            state.students = JSON.parse(JSON.stringify(db.students));
+            currentRev = db.rev;
+            renderStudentsList();
+        }
+        persistAllDatabases(dbKey);
+        const total = sumOf(earned), max = maxOf(db.tasks), pct = Math.round(pctRaw(earned, max));
+        const hasManual = db.questions.some(q => q.type === 'manual');
+        $('portal-result-summary').textContent = `${student.name}: ${r1(total)} / ${max} ball (${pct}%) — ${getGradeFromPercent(pctRaw(earned, max)).grade} baho` + (hasManual ? " (o'qituvchi tekshiradigan topshiriqlar hisobga olinmagan)" : '');
+        $('portal-detail').innerHTML = results.map((r, i) => `<div class="flex items-center justify-between gap-3 bg-white/70 rounded-lg px-3 py-1.5"><span class="font-bold shrink-0">${i + 1}-topshiriq</span><span class="flex-1 text-center">${esc(r.note)}</span><span class="font-extrabold shrink-0">${r1(r.score)}/${esc(db.tasks[i])}</span></div>`).join('');
+        $('portal-result-card').classList.remove('hidden');
+        $('portal-submit-wrapper').classList.add('hidden');
+        showToast("Javoblar tekshirildi va vedomostga yozildi!", 'success');
+    } catch (err) {
+        console.error(err); showToast('Tekshirishda xato: ' + err.message, 'error');
+    } finally { btn.disabled = false; btn.innerHTML = old; }
+}
+
+/* ===================== VEDOMOST ===================== */
+function goToStep(step) {
+    if (step > 1 && !state.students.length) { showToast("Avval kamida 1 nafar o'quvchi kiriting!", 'warning'); return; }
+    state.currentStep = step;
+    [1, 2, 3].forEach(s => { $(`step-content-${s}`).classList.toggle('hidden', s !== step); $(`step-tab-${s}`).classList.toggle('active', s === step); });
+    if (step === 2) renderGradingTable();
+    if (step === 3) renderFinalReport();
+}
+
+function renderGradingTable() {
+    const totalMax = maxOf(state.tasks);
+    const thead = `<thead class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase"><tr>
+      <th class="th w-10">№</th><th class="py-3 px-3 min-w-[180px]">O'quvchi F.I.Sh</th>
+      ${state.tasks.map((m, i) => `<th class="py-3 px-2 text-center min-w-[75px]"><div>${i + 1}-top.</div><div class="text-[10px] text-sky-600 font-extrabold">(${m} b.)</div></th>`).join('')}
+      <th class="th">Jami (${totalMax})</th><th class="th">Foiz</th><th class="th">Baho</th></tr></thead>`;
+    const body = state.students.map((s, si) => {
+        const sum = sumOf(s.scores), raw = pctRaw(s.scores, totalMax), { grade, badge } = getGradeFromPercent(raw);
+        return `<tr class="hover:bg-slate-50 text-xs"><td class="py-2.5 px-3 text-center font-bold text-slate-400">${si + 1}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-800">${esc(s.name)} ${s.submittedAt ? `<span class="ml-1 text-[10px] text-emerald-600 font-bold">● ${esc(s.submittedAt)}</span>` : ''}</td>
+          ${state.tasks.map((m, ti) => `<td class="py-2 px-2 text-center"><input type="number" min="0" max="${m}" step="0.5" value="${s.scores[ti] || 0}" onchange="updateStudentScore(${si}, ${ti}, this.value)" class="w-16 py-1.5 px-2 text-center rounded-lg border border-slate-200 font-bold focus:border-sky-500 outline-none"></td>`).join('')}
+          <td class="py-2.5 px-3 text-center font-extrabold">${r1(sum)}</td><td class="py-2.5 px-3 text-center font-bold text-sky-600">${Math.round(raw)}%</td>
+          <td class="py-2.5 px-3 text-center"><span class="inline-block px-2.5 py-0.5 rounded-md border font-extrabold ${badge}">${grade}</span></td></tr>`;
+    }).join('');
+    $('grading-table').innerHTML = thead + `<tbody class="divide-y divide-slate-100">${body}</tbody>`;
+}
+function updateStudentScore(si, ti, raw) {
+    const max = state.tasks[ti];
+    let v = parseFloat(raw);
+    if (isNaN(v) || v < 0) v = 0;
+    if (v > max) { v = max; showToast(`Maksimal ball ${max} dan oshmasligi kerak`, 'warning'); }
+    state.students[si].scores[ti] = v;
+    saveCurrentClassDatabase(false);
+    renderGradingTable();
+}
+function fillMaxScores() {
+    if (!confirm("Barcha o'quvchilarga maksimal ball qo'yilsinmi? Mavjud ballar o'chadi.")) return;
+    state.students.forEach(s => s.scores = [...state.tasks]);
+    saveCurrentClassDatabase(true); renderGradingTable();
+}
+function clearAllScores() {
+    if (!confirm("Barcha ballar 0 ga tushiriladi. Davom etasizmi?")) return;
+    state.students.forEach(s => { s.scores = state.tasks.map(() => 0); s.submittedAt = null; });
+    saveCurrentClassDatabase(true); renderGradingTable();
+}
+
+function renderFinalReport() {
+    const cls = `${getClassCode()}-sinf`, totalMax = maxOf(state.tasks), n = state.students.length;
+    $('rep-school-name').textContent = state.school || "Maktab nomi kiritilmagan";
+    $('rep-main-heading').textContent = `${cls} o'quvchilarining ${state.subject} fanidan ${state.quarter} ${getWorkType()} natijalari`;
+    $('rep-date').textContent = (state.date || '').split('-').reverse().join('.');
+    $('rep-max-score').textContent = `${totalMax} ball`;
+    $('rep-teacher-sign').textContent = state.teacher || '________________';
+    $('rep-methodist-sign').textContent = state.methodist || '________________';
+    $('rep-oibdo-sign').textContent = state.oibdo || '________________';
+    let totalSum = 0, c45 = 0, c345 = 0;
+    state.students.forEach(s => { totalSum += sumOf(s.scores); const g = getGradeFromPercent(pctRaw(s.scores, totalMax)).grade; if (g >= 4) c45++; if (g >= 3) c345++; });
+    const avg = n ? totalSum / n : 0;
+    $('stat-total-students').textContent = `${n} ta`;
+    $('stat-avg-score').textContent = `${r1(avg)} (${totalMax ? Math.round(avg / totalMax * 100) : 0}%)`;
+    $('stat-quality').textContent = `${n ? Math.round(c45 / n * 100) : 0}%`;
+    $('stat-mastery').textContent = `${n ? Math.round(c345 / n * 100) : 0}%`;
+    $('final-report-table').innerHTML = `<thead class="bg-slate-100 border-b border-slate-300 font-bold text-slate-700"><tr>
+      <th class="py-2.5 px-3 border-r border-slate-200 text-center w-10">№</th><th class="py-2.5 px-3 border-r border-slate-200">O'quvchining F.I.Sh</th>
+      ${state.tasks.map((m, i) => `<th class="py-2.5 px-2 border-r border-slate-200 text-center">${i + 1}-t (${m})</th>`).join('')}
+      <th class="py-2.5 px-3 border-r border-slate-200 text-center">Jami (${totalMax})</th><th class="py-2.5 px-3 border-r border-slate-200 text-center">Foiz (%)</th><th class="py-2.5 px-3 text-center">Baho</th></tr></thead>
+      <tbody class="divide-y divide-slate-200">${state.students.map((s, i) => {
+        const raw = pctRaw(s.scores, totalMax);
+        return `<tr><td class="py-2 px-3 border-r border-slate-200 text-center">${i + 1}</td><td class="py-2 px-3 border-r border-slate-200 font-medium">${esc(s.name)}</td>
+          ${s.scores.map(v => `<td class="py-2 px-2 border-r border-slate-200 text-center">${v}</td>`).join('')}
+          <td class="py-2 px-3 border-r border-slate-200 text-center font-bold">${r1(sumOf(s.scores))}</td><td class="py-2 px-3 border-r border-slate-200 text-center">${Math.round(raw)}%</td>
+          <td class="py-2 px-3 text-center font-extrabold">${getGradeFromPercent(raw).grade}</td></tr>`;
+    }).join('')}</tbody>`;
+}
+
+/* ===================== CHORAKLIK ===================== */
+function renderQuarterTable() {
+    const code = getClassCode();
+    const readW = id => { const v = parseFloat($(id).value); return isNaN(v) || v < 0 ? 0 : v; };
+    const wB = readW('weight-bsb'), wC = readW('weight-chsb');
+    const dbs = Object.values(allDatabases).filter(d => d.classCode === code && d.subject === state.subject && d.quarter === state.quarter);
+    const bsbDbs = dbs.filter(d => d.assessmentType === 'BSB'), chsbDb = dbs.find(d => d.assessmentType === 'CHSB');
+    const table = $('quarter-summary-table');
+    if (!state.students.length) { table.innerHTML = `<tr><td class="p-6 text-center text-slate-400">Avval ${esc(code)}-sinf o'quvchilarini kiriting.</td></tr>`; return; }
+    const find = (db, st) => db.students.find(s => s.id === st.id) || db.students.find(s => s.name === st.name);
+    const rows = state.students.map((st, i) => {
+        let sum = 0, cnt = 0;
+        bsbDbs.forEach(db => { const f = find(db, st), mx = maxOf(db.tasks); if (f && mx > 0) { sum += pctRaw(f.scores, mx); cnt++; } });
+        const bsbPct = cnt ? sum / cnt : null;
+        let chsbPct = null;
+        if (chsbDb) { const f = find(chsbDb, st), mx = maxOf(chsbDb.tasks); if (f && mx > 0) chsbPct = pctRaw(f.scores, mx); }
+        // Faqat mavjud komponentlar bo'yicha hisoblanadi (CHSB hali o'tmagan bo'lsa 0 deb olinmaydi)
+        let num = 0, den = 0;
+        if (bsbPct !== null) { num += bsbPct * wB; den += wB; }
+        if (chsbPct !== null) { num += chsbPct * wC; den += wC; }
+        const fin = den > 0 ? num / den : (bsbPct ?? chsbPct ?? 0);
+        const { grade, badge } = getGradeFromPercent(fin);
+        const show = v => v === null ? '—' : Math.round(v) + '%';
+        return `<tr class="hover:bg-slate-50"><td class="py-2.5 px-3 text-center text-slate-400 font-bold">${i + 1}</td><td class="py-2.5 px-3 font-semibold">${esc(st.name)}</td>
+          <td class="py-2.5 px-3 text-center font-bold">${show(bsbPct)}</td><td class="py-2.5 px-3 text-center font-bold">${show(chsbPct)}</td>
+          <td class="py-2.5 px-3 text-center font-extrabold text-sky-600">${Math.round(fin)}%</td>
+          <td class="py-2.5 px-3 text-center"><span class="px-2.5 py-0.5 rounded-md border font-extrabold ${badge}">${grade}</span></td></tr>`;
+    }).join('');
+    table.innerHTML = `<thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase"><tr>
+      <th class="th w-10">№</th><th class="py-3 px-3">O'quvchi F.I.Sh (${esc(code)}-sinf) — ${esc(state.subject)}, ${esc(state.quarter)}</th>
+      <th class="th">BSB o'rtacha (${bsbDbs.length} ta)</th><th class="th">CHSB</th><th class="th">Yakuniy foiz</th><th class="th">Choraklik baho</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">${rows}</tbody>`;
+}
+
+/* ===================== MONITORING ===================== */
+function renderMonitoring() {
+    const dbs = Object.values(allDatabases);
+    const cf = $('mon-filter-class'), sf = $('mon-filter-subject'), pc = cf.value, ps = sf.value;
+    const classes = [...new Set(dbs.map(d => d.classCode))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const subjects = [...new Set(dbs.map(d => d.subject))].sort();
+    cf.innerHTML = `<option value="ALL">Barcha sinflar</option>` + classes.map(c => `<option value="${esc(c)}">${esc(c)}-sinf</option>`).join('');
+    sf.innerHTML = `<option value="ALL">Barcha fanlar</option>` + subjects.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    if (classes.includes(pc)) cf.value = pc;
+    if (subjects.includes(ps)) sf.value = ps;
+    const list = dbs.filter(d => (cf.value === 'ALL' || d.classCode === cf.value) && (sf.value === 'ALL' || d.subject === sf.value));
+    let total = 0, sumPct = 0, quality = 0;
+    list.forEach(db => { const mx = maxOf(db.tasks); db.students.forEach(st => { const p = pctRaw(st.scores, mx); total++; sumPct += p; if (getGradeFromPercent(p).grade >= 4) quality++; }); });
+    $('monitoring-kpi-cards').innerHTML = [
+        ['slate', 'Bazalar soni', `${list.length} ta`], ['sky', "Qamrab olingan o'quvchilar", `${total} nafar`],
+        ['emerald', "O'rtacha sifat (4 va 5)", `${total ? Math.round(quality / total * 100) : 0}%`], ['indigo', "O'rtacha o'zlashtirish", `${total ? Math.round(sumPct / total) : 0}%`]
+    ].map(([c, l, v]) => `<div class="p-4 rounded-xl bg-${c}-50 border border-${c}-200"><div class="text-[11px] text-${c}-700 font-semibold">${l}</div><div class="text-xl font-extrabold text-${c}-700 mt-1">${v}</div></div>`).join('');
+    $('monitoring-table').innerHTML = `<thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase"><tr>
+      <th class="py-2.5 px-3">Maktab</th><th class="py-2.5 px-3">Sinf</th><th class="py-2.5 px-3">Fan</th><th class="py-2.5 px-3">O'qituvchi</th>
+      <th class="py-2.5 px-3 text-center">Chorak / Ish turi</th><th class="py-2.5 px-3 text-center">O'quvchilar</th><th class="py-2.5 px-3 text-center">Sifat (%)</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">${list.map(db => {
+        const mx = maxOf(db.tasks), q = db.students.filter(s => getGradeFromPercent(pctRaw(s.scores, mx)).grade >= 4).length;
+        return `<tr><td class="py-2.5 px-3 text-slate-600">${esc(db.school || '-')}</td><td class="py-2.5 px-3 font-extrabold text-sky-700">${esc(db.classCode)}-sinf</td>
+          <td class="py-2.5 px-3 font-semibold">${esc(db.subject)}</td><td class="py-2.5 px-3 text-slate-600">${esc(db.teacher || '-')}</td>
+          <td class="py-2.5 px-3 text-center">${esc(db.quarter)} • ${esc(dbWorkType(db))}</td><td class="py-2.5 px-3 text-center font-bold">${db.students.length} ta</td>
+          <td class="py-2.5 px-3 text-center font-extrabold text-emerald-600">${db.students.length ? Math.round(q / db.students.length * 100) : 0}%</td></tr>`;
+    }).join('')}</tbody>`;
+    const bars = $('monitoring-bars');
+    if (!state.students.length) { bars.innerHTML = `<div class="text-xs text-slate-400">Joriy sinfda o'quvchilar kiritilmagan.</div>`; return; }
+    bars.innerHTML = state.tasks.map((mx, ti) => {
+        const pct = Math.round(state.students.reduce((a, s) => a + (s.scores[ti] || 0), 0) / (mx * state.students.length) * 100);
+        return `<div class="space-y-1"><div class="flex justify-between text-xs font-bold"><span>${ti + 1}-topshiriq (Maks: ${mx} ball)</span><span class="text-sky-600">${pct}%</span></div>
+          <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-sky-500 rounded-full" style="width:${pct}%"></div></div></div>`;
+    }).join('');
+}
+
+/* ===================== ARXIV ===================== */
+function updateArchiveBadge() { $('archive-count-badge').textContent = `(${Object.keys(allDatabases).length})`; }
+function renderArchive() {
+    const entries = Object.values(allDatabases);
+    if (!entries.length) { $('archive-list').innerHTML = `<div class="col-span-2 text-center py-12 text-slate-400 text-xs">Hozircha saqlangan sinf bazalari mavjud emas.</div>`; return; }
+    $('archive-list').innerHTML = entries.map(it => `
+      <div class="flex items-center justify-between gap-3 p-4 rounded-2xl border border-slate-200 bg-slate-50 hover:border-sky-300 transition-all">
+        <div><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-700 font-extrabold text-xs">${esc(it.classCode)}-sinf</span><span class="text-sm font-bold">${esc(it.subject)}</span></div>
+          <div class="text-xs text-slate-500 mt-1">${esc(it.quarter)} • ${esc(dbWorkType(it))} • ${it.students.length} ta o'quvchi</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Yangilangan: ${esc(it.updatedAt || '-')}</div></div>
+        <div class="flex gap-1.5"><button onclick="openSavedDatabase('${esc(it.dbKey)}')" class="btn btn-sky">Ochish</button>
+          <button onclick="deleteSavedDatabase('${esc(it.dbKey)}')" class="btn btn-out !px-2.5 hover:!text-rose-600" title="O'chirish"><i class="fa-solid fa-trash-can"></i></button></div>
+      </div>`).join('');
+}
+function openSavedDatabase(key) {
+    const it = allDatabases[key];
+    if (!it) return;
+    Object.assign(state, { grade: it.grade, letter: it.letter, subject: it.subject, quarter: it.quarter, assessmentType: it.assessmentType, bsbNum: it.bsbNum || '1-BSB' });
+    $('select-grade').value = state.grade; $('select-letter').value = state.letter; $('select-subject').value = state.subject;
+    $('select-quarter').value = state.quarter; $('select-bsb-num').value = state.bsbNum;
+    applyRecordToState(it);
+    renderAllUI();
+    switchMainTab('bsb');
+    goToStep(state.students.length ? 2 : 1);
+    showToast(`${it.classCode}-sinf bazasi yuklandi`, 'info');
+}
+function deleteSavedDatabase(key) {
+    const it = allDatabases[key];
+    if (!it || !confirm(`${it.classCode}-sinf • ${it.subject} • ${it.quarter} • ${dbWorkType(it)} bazasi o'chirilsinmi? Bu amalni qaytarib bo'lmaydi.`)) return;
+    delete allDatabases[key];
+    persistAllDatabases();
+    if (cloudReady && firebaseDb) firebaseDb.ref(`schools/${schoolCode()}/databases/${key}`).remove().catch(() => {});
+    if (key === getCurrentDbKey()) { loadOrCreateCurrentDb(); renderAllUI(); }
+    renderArchive();
+}
+
+/* ===================== EKSPORT ===================== */
+function exportToExcel() {
+    if (!state.students.length) { showToast("Eksport qilish uchun avval o'quvchilarni kiriting", 'warning'); return; }
+    const totalMax = maxOf(state.tasks), cls = `${getClassCode()}-sinf`, wt = getWorkType();
+    const data = [[state.school || 'Maktab nomi'], [`${cls} | ${state.subject} | ${state.quarter} | ${wt} Hisoboti`],
+        [`O'qituvchi: ${state.teacher || '-'}`, `Sana: ${state.date}`], [],
+        ['№', "O'quvchi F.I.Sh", ...state.tasks.map((m, i) => `${i + 1}-topshiriq (${m} b.)`), `Jami (${totalMax})`, 'Foiz (%)', 'Baho']];
+    state.students.forEach((s, i) => { const raw = pctRaw(s.scores, totalMax); data.push([i + 1, s.name, ...s.scores, r1(sumOf(s.scores)), Math.round(raw), getGradeFromPercent(raw).grade]); });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), cls.slice(0, 31));
+    XLSX.writeFile(wb, `${cls}_${state.subject}_${state.quarter}_${wt}.xlsx`);
+    showToast('Excel hisobot yuklab olindi!', 'success');
+}
+function exportToPDF() {
+    if (!state.students.length) { showToast("PDF yaratish uchun avval o'quvchilarni kiriting", 'warning'); return; }
+    goToStep(3);
+    setTimeout(() => window.print(), 300);
+}
+</script>
+</body>
+</html>
