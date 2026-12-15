@@ -9,8 +9,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -56,7 +54,7 @@ body{background:#f8fafc;color:#1e293b}
    <button onclick="switchMainTab('student_portal')" id="nav-student_portal" class="nav-btn !text-emerald-700"><i class="fa-solid fa-user-graduate"></i> O'quvchi oynasi</button>
    <button onclick="switchMainTab('choraklik')" id="nav-choraklik" class="nav-btn"><i class="fa-solid fa-calculator"></i> Choraklik</button>
    <button onclick="switchMainTab('monitoring')" id="nav-monitoring" class="nav-btn"><i class="fa-solid fa-chart-column"></i> Monitoring</button>
-   <button onclick="switchMainTab('arxiv')" id="nav-arxiv" class="nav-btn"><i class="fa-solid fa-box-archive"></i> Baza <span id="archive-count-badge" class="text-emerald-600 font-bold">(0)</span></button>
+   <button onclick="switchMainTab('arxiv')" id="nav-arxiv" class="nav-btn"><i class="fa-solid fa-box-archive"></i> Papkalar <span id="archive-count-badge" class="text-emerald-600 font-bold">(0)</span></button>
   </nav>
   <button onclick="openCloudModal()" id="cloud-status-btn" class="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700">
    <span id="cloud-dot" class="w-2 h-2 rounded-full bg-amber-500"></span><i class="fa-solid fa-cloud text-sky-500"></i><span id="cloud-status-text" class="hidden sm:inline">Lokal baza</span>
@@ -68,7 +66,7 @@ body{background:#f8fafc;color:#1e293b}
   <button onclick="switchMainTab('student_portal')" class="mob !bg-emerald-50 !border-emerald-200 !text-emerald-700">O'quvchi oynasi</button>
   <button onclick="switchMainTab('choraklik')" class="mob">Choraklik</button>
   <button onclick="switchMainTab('monitoring')" class="mob">Monitoring</button>
-  <button onclick="switchMainTab('arxiv')" class="mob">Sinflar bazasi</button>
+  <button onclick="switchMainTab('arxiv')" class="mob">Sinf papkalari</button>
  </div>
 </header>
 
@@ -126,7 +124,7 @@ body{background:#f8fafc;color:#1e293b}
      <select id="select-quarter" onchange="switchClassContext()" class="sel"><option>1-chorak</option><option>2-chorak</option><option selected>3-chorak</option><option>4-chorak</option></select></div>
     <div class="lg:col-span-1" id="bsb-number-wrapper"><label class="lbl">BSB №</label>
      <select id="select-bsb-num" onchange="switchClassContext()" class="sel"><option selected>1-BSB</option><option>2-BSB</option><option>3-BSB</option><option>4-BSB</option></select></div>
-    <div class="lg:col-span-1"><label class="lbl">SANA</label><input type="date" id="input-date" onchange="handleContextChange()" value="2026-12-04" class="sel !px-2 !py-2 !text-[11px]"></div>
+    <div class="lg:col-span-1"><label class="lbl">SANA</label><input type="date" id="input-date" onchange="handleContextChange()" class="sel !px-2 !py-2 !text-[11px]"></div>
     <div class="col-span-2 lg:col-span-2">
      <div class="flex items-center justify-between mb-1"><label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">TOPSHIRIQ</label>
       <div class="flex gap-1"><button onclick="setTaskCount(3)" class="px-1.5 text-[10px] font-bold rounded border border-slate-200 text-slate-500">3</button><button onclick="setTaskCount(5)" class="px-1.5 text-[10px] font-bold rounded border border-slate-200 text-slate-500">5</button><button onclick="setTaskCount(8)" class="px-1.5 text-[10px] font-bold rounded border border-slate-200 text-slate-500">8</button></div></div>
@@ -188,6 +186,7 @@ body{background:#f8fafc;color:#1e293b}
      <p class="text-xs text-slate-400">O'quvchilar onlayn testni yechganda ballari shu jadvalga avtomatik tushadi. Qo'lda tahrirlash ham mumkin.</p></div>
     <div class="flex flex-wrap gap-2">
      <button onclick="switchMainTab('student_portal')" class="btn border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700"><i class="fa-solid fa-user-graduate"></i> O'quvchi sifatida test yechish</button>
+     <button onclick="openAnswersViewer(getCurrentDbKey())" class="btn btn-out"><i class="fa-regular fa-folder-open"></i> Savol va javoblar</button>
      <button onclick="fillMaxScores()" class="btn btn-soft"><i class="fa-solid fa-check-double"></i> Barchasiga maksimal</button>
      <button onclick="clearAllScores()" class="btn btn-out"><i class="fa-solid fa-eraser"></i> Ballarni tozalash</button>
     </div>
@@ -238,23 +237,10 @@ body{background:#f8fafc;color:#1e293b}
     <p class="text-xs text-slate-500 mt-1">Har bir topshiriq uchun savol, javob variantlari yoki to'g'ri javob kalitini kiriting. O'quvchilar yechganda tizim avtomatik tekshiradi. To'g'ri javobni variant yonidagi doirachadan belgilang.</p></div>
    <div class="flex flex-wrap items-center gap-2">
     <div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800">Test kodi: <span id="exam-access-code" class="font-mono text-sm underline ml-1"></span></div>
+    <label class="btn btn-soft cursor-pointer"><i class="fa-solid fa-file-pdf"></i> PDF dan yuklash<input type="file" accept="application/pdf,.pdf" onchange="handlePdfImport(event)" class="hidden"></label>
     <button onclick="copyStudentLink()" class="btn btn-soft"><i class="fa-solid fa-link"></i> Havolani nusxalash</button>
     <button onclick="saveQuestionsToDb()" class="btn btn-emerald"><i class="fa-solid fa-paper-plane"></i> Saqlash va faollashtirish</button>
    </div>
-  </div>
-  <div class="p-4 rounded-2xl border-2 border-dashed border-indigo-300 bg-indigo-50 space-y-3">
-   <div class="flex flex-wrap items-center justify-between gap-3">
-    <div><div class="text-sm font-extrabold text-indigo-900"><i class="fa-solid fa-file-pdf text-rose-500"></i> BSB / CHSB PDF ni yuklang — qolganini tizim o'zi qiladi</div>
-     <p class="text-xs text-indigo-700 mt-1">PDF dan topshiriqlar soni, ballari, BSB raqami va sinf aniqlanadi, topshiriqlar o'quvchilarga avtomatik ochiladi.</p></div>
-    <label class="btn btn-sky cursor-pointer !py-2.5 !px-4"><i class="fa-solid fa-upload"></i> PDF tanlash<input type="file" accept="application/pdf" class="hidden" onchange="handleBsbPdf(event)"></label></div>
-   <div id="pdf-status" class="text-xs font-semibold text-slate-600"></div>
-   <div class="pt-3 border-t border-indigo-200 space-y-2">
-    <div class="text-xs font-extrabold text-indigo-900">To'g'ri yechim (etalon) fayllari — avtomatik tekshirish uchun</div>
-    <p class="text-[11px] text-indigo-700">Topshiriqlarni o'zingiz to'liq bajarib, Excel (.xlsx) faylni yuklang. O'quvchi fayli shu bilan solishtiriladi. Access topshirig'i uchun jadvalni Excel ga eksport qilib 2-faylga yuklang.</p>
-    <div class="flex flex-wrap gap-2">
-     <label class="btn btn-out cursor-pointer"><i class="fa-solid fa-file-excel text-emerald-600"></i> 1-fayl: Excel etalon<input type="file" accept=".xlsx,.xlsm,.xls" class="hidden" onchange="handleEtalon(1,event)"></label>
-     <label class="btn btn-out cursor-pointer"><i class="fa-solid fa-database text-amber-600"></i> 2-fayl: Access eksporti<input type="file" accept=".xlsx,.xlsm,.xls" class="hidden" onchange="handleEtalon(2,event)"></label></div>
-    <div id="etalon-status" class="flex flex-wrap gap-2 text-[11px] font-semibold"></div></div>
   </div>
   <div id="questions-builder-list" class="space-y-4"></div>
   <div class="flex items-center justify-between pt-3 border-t border-slate-100">
@@ -281,7 +267,6 @@ body{background:#f8fafc;color:#1e293b}
    <div class="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center mx-auto text-xl"><i class="fa-solid fa-check"></i></div>
    <h3 class="text-base font-extrabold text-emerald-900">Topshiriq muvaffaqiyatli tekshirildi!</h3>
    <p class="text-sm font-bold text-emerald-800" id="portal-result-summary"></p>
-   <div id="portal-detail" class="text-left text-xs text-emerald-900 space-y-1 pt-2"></div>
    <p class="text-xs text-emerald-700">Natijangiz avtomatik ravishda sinf elektron vedomostiga yozildi.</p>
    <div class="pt-2 flex flex-wrap justify-center gap-2">
     <button onclick="initStudentPortal()" class="btn btn-out">Keyingi o'quvchi</button>
@@ -323,7 +308,7 @@ body{background:#f8fafc;color:#1e293b}
 <!-- 6. ARXIV -->
 <div id="section-arxiv" class="hidden card !p-6 space-y-4">
  <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-  <div><h2 class="text-lg font-extrabold">Sinflar Bo'yicha Saqlangan Bazalar</h2><p class="text-xs text-slate-500 mt-1">Har bir sinf va fan uchun alohida saqlangan vedomostlar. «Ochish» tugmasi bilan istalganini ochasiz.</p></div>
+  <div><h2 class="text-lg font-extrabold">Sinf Papkalari</h2><p class="text-xs text-slate-500 mt-1">Har bir sinf uchun alohida papka avtomatik yaratiladi: ichida savollar, o'quvchilarning javoblari va ballari saqlanadi.</p></div>
   <button onclick="switchMainTab('bsb')" class="btn btn-sky">Vedomostga qaytish</button>
  </div>
  <div id="archive-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
@@ -373,6 +358,18 @@ body{background:#f8fafc;color:#1e293b}
  </div>
 </div>
 
+<!-- MODAL: SAVOL VA JAVOBLAR -->
+<div id="answers-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4 no-print">
+ <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-xl">
+  <div class="flex items-start justify-between gap-3 p-5 border-b border-slate-100">
+   <div><h3 id="answers-title" class="text-base font-extrabold"></h3><p id="answers-sub" class="text-[11px] text-slate-500"></p></div>
+   <div class="flex items-center gap-2 shrink-0"><button id="answers-xl-btn" class="btn btn-soft"><i class="fa-solid fa-file-excel"></i> Excel</button>
+    <button onclick="closeAnswersViewer()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400"><i class="fa-solid fa-xmark"></i></button></div>
+  </div>
+  <div id="answers-body" class="p-5 overflow-y-auto space-y-5"></div>
+ </div>
+</div>
+
 <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
 <script>
@@ -400,12 +397,14 @@ let firebaseDb = null, cloudRef = null, isCloudConnected = false, cloudReady = f
 let allDatabases = {};
 let currentRev = 0;
 let isStudentMode = false;
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+let schoolCodeOverride = null, cloudKeys = new Set(), studentExamKey = null, cloudExpected = false;
 let state = {
     assessmentType: 'BSB', school: '', teacher: '', grade: '6-sinf', letter: 'B',
-    subject: 'Informatika va AT', quarter: '3-chorak', bsbNum: '1-BSB', date: '2026-12-04',
-    oibdo: '', methodist: '', tasks: [10,10,10,10,10], questions: [], students: [], currentStep: 1, pdfData: null, pdfName: '', etalon: {}
+    subject: 'Informatika va AT', quarter: '3-chorak', bsbNum: '1-BSB', date: todayStr(),
+    oibdo: '', methodist: '', tasks: [10,10,10,10,10], questions: [], students: [], currentStep: 1
 };
-const schoolCode = () => localStorage.getItem(P + 'school_code') || 'maktab_2026';
+const schoolCode = () => schoolCodeOverride || localStorage.getItem(P + 'school_code') || 'maktab_2026';
 const getClassCode = () => `${state.grade.replace('-sinf', '')}-${state.letter}`;
 const getWorkType = () => state.assessmentType === 'BSB' ? state.bsbNum : 'CHSB';
 const getCurrentDbKey = () => `${getClassCode()}__${state.subject}__${state.quarter}__${getWorkType()}`;
@@ -419,10 +418,9 @@ function createDefaultQuestions(tasks) {
 function normalizeRecord(r) {
     r.tasks = arr(r.tasks).map(Number).filter(n => n > 0);
     if (!r.tasks.length) r.tasks = [10,10,10,10,10];
-    r.students = arr(r.students).map(s => ({ ...s, scores: r.tasks.map((_, i) => parseFloat(arr(s.scores)[i]) || 0), submittedAt: s.submittedAt || null }));
+    r.students = arr(r.students).map(s => ({ ...s, scores: r.tasks.map((_, i) => parseFloat(arr(s.scores)[i]) || 0), answers: r.tasks.map((_, i) => String(arr(s.answers)[i] ?? '')), submittedAt: s.submittedAt || null }));
     const qs = arr(r.questions);
-    r.questions = (qs.length ? qs : createDefaultQuestions(r.tasks)).map(q => ({ ...q, options: [0,1,2,3].map(i => arr(q.options)[i] || '') }));
-    r.etalon = r.etalon || {}; r.pdfData = r.pdfData || null; r.pdfName = r.pdfName || '';
+    r.questions = (qs.length ? qs : createDefaultQuestions(r.tasks)).map(q => ({ ...q, options: [0,1,2,3].map(i => arr(q.options)[i] || ''), image: q.image || '', parts: arr(q.parts).map(p => ({ label: String(p.label || ''), text: String(p.text || ''), max: Number(p.max) || 0 })) }));
     r.rev = r.rev || 0;
     return r;
 }
@@ -432,20 +430,25 @@ window.onload = function () {
     const params = new URLSearchParams(location.search);
     isStudentMode = params.get('mode') === 'student';
     if (isStudentMode) document.body.classList.add('student-mode');
-    const fbParam = params.get('fb');
-    if (isStudentMode && fbParam && /^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)\/?$/.test(fbParam)) {
-        localStorage.setItem(P + 'fb_url', fbParam.replace(/\/$/, ''));
-        localStorage.setItem(P + 'school_code', (params.get('sc') || 'maktab_2026').replace(/[.#$\[\]\/]/g, '_'));
-    }
     loadAllLocalDatabases();
     checkUrlParameters(params);
     loadOrCreateCurrentDb();
+    $('input-date').value = state.date;
     renderAllUI();
-    initCloudFromSavedConfig();
+    const fbUrl = params.get('fb');
+    if (isStudentMode && fbUrl && fbUrl.startsWith('https://')) {
+        cloudExpected = true;
+        schoolCodeOverride = (params.get('sc') || 'maktab_2026').replace(/[.#$\[\]\/]/g, '_');
+        setupFirebaseConnection(fbUrl, params.get('fk') || '', schoolCodeOverride, false);
+    } else {
+        cloudExpected = !!localStorage.getItem(P + 'fb_url');
+        initCloudFromSavedConfig();
+    }
     if (isStudentMode) switchMainTab('student_portal');
 };
 
 function checkUrlParameters(params) {
+    studentExamKey = params.get('exam') || null;
     const cls = params.get('class');
     if (cls && cls.includes('-')) {
         const [g, l] = cls.split('-');
@@ -496,6 +499,7 @@ function detachCloud() {
 }
 
 function setupFirebaseConnection(url, key, code, notify = true) {
+    if (typeof firebase === 'undefined') { showToast("Firebase kutubxonasi yuklanmadi — internetni tekshiring", 'error'); return; }
     detachCloud().then(() => {
         firebase.initializeApp({ apiKey: key || 'demo-key', databaseURL: url });
         firebaseDb = firebase.database();
@@ -509,6 +513,7 @@ function setupFirebaseConnection(url, key, code, notify = true) {
 
 function onCloudSnapshot(snap) {
     const cloud = snap.val() || {};
+    cloudKeys = new Set(Object.keys(cloud));
     const curKey = getCurrentDbKey();
     const toPush = [];
     let currentChanged = false;
@@ -523,7 +528,7 @@ function onCloudSnapshot(snap) {
     if (firstSync) Object.keys(allDatabases).forEach(k => { if (!cloud[k] && allDatabases[k].rev > 0) toPush.push(k); });
     const wasFirst = firstSync;
     cloudReady = true; firstSync = false;
-    toPush.forEach(pushKeyToCloud);
+    if (!isStudentMode) toPush.forEach(k => pushKeyToCloud(k));
     try { localStorage.setItem(P + 'all', JSON.stringify(allDatabases)); } catch (e) {}
     updateArchiveBadge();
     if (currentChanged) { applyRecordToState(allDatabases[curKey]); renderAllUI(); }
@@ -561,12 +566,11 @@ function loadOrCreateCurrentDb() {
     if (allDatabases[key]) { applyRecordToState(allDatabases[key]); return; }
     state.tasks = [10,10,10,10,10];
     state.questions = createDefaultQuestions(state.tasks);
-    state.pdfData = null; state.pdfName = ''; state.etalon = {};
     if (isStudentMode) { state.students = []; return; }
     // Shu sinfning boshqa bazasidan o'quvchilar ismini ko'chirish (ballar 0 dan boshlanadi)
     const code = getClassCode();
     const sib = Object.values(allDatabases).find(d => d.classCode === code && d.students.length);
-    state.students = sib ? sib.students.map(s => ({ id: s.id, name: s.name, scores: state.tasks.map(() => 0), submittedAt: null })) : [];
+    state.students = sib ? sib.students.map(s => ({ id: s.id, name: s.name, scores: state.tasks.map(() => 0), answers: state.tasks.map(() => ''), submittedAt: null })) : [];
     saveCurrentClassDatabase(false, true); // pristine: buluttagi haqiqiy ma'lumotni bosib ketmaydi
 }
 
@@ -580,7 +584,6 @@ function applyRecordToState(rec) {
     state.tasks = [...rec.tasks];
     state.students = JSON.parse(JSON.stringify(rec.students));
     state.questions = JSON.parse(JSON.stringify(rec.questions));
-    state.pdfData = rec.pdfData || null; state.pdfName = rec.pdfName || ''; state.etalon = JSON.parse(JSON.stringify(rec.etalon || {}));
     currentRev = rec.rev;
     $('input-school').value = state.school;
     $('input-teacher').value = state.teacher;
@@ -599,14 +602,14 @@ function saveCurrentClassDatabase(showNotification = false, pristine = false) {
         quarter: state.quarter, assessmentType: state.assessmentType, bsbNum: state.bsbNum, school: state.school,
         teacher: state.teacher, oibdo: state.oibdo, methodist: state.methodist, date: state.date,
         tasks: [...state.tasks], questions: JSON.parse(JSON.stringify(state.questions)),
-        students: JSON.parse(JSON.stringify(state.students)),
-        pdfData: state.pdfData || null, pdfName: state.pdfName || '', etalon: JSON.parse(JSON.stringify(state.etalon || {})), updatedAt: new Date().toLocaleString('uz-UZ'), rev
+        students: JSON.parse(JSON.stringify(state.students)), updatedAt: new Date().toLocaleString('uz-UZ'), rev
     };
     persistAllDatabases(key);
     if (showNotification) showToast(`${getClassCode()}-sinf bazasi saqlandi!`, 'success');
 }
 
 function switchClassContext() {
+    flushContextSave();
     state.grade = $('select-grade').value;
     state.letter = $('select-letter').value;
     state.subject = $('select-subject').value;
@@ -624,8 +627,11 @@ function handleContextChange() {
     state.oibdo = $('input-oibdo').value.trim();
     state.methodist = $('input-methodist').value.trim();
     updateUIHeaders();
-    saveCurrentClassDatabase(false);
+    clearTimeout(ctxTimer);
+    ctxTimer = setTimeout(() => { ctxTimer = null; saveCurrentClassDatabase(false); }, 600);
 }
+let ctxTimer = null;
+function flushContextSave() { if (ctxTimer) { clearTimeout(ctxTimer); ctxTimer = null; saveCurrentClassDatabase(false); } }
 
 function renderAllUI() {
     syncTypeButtons();
@@ -671,6 +677,7 @@ function syncTypeButtons() {
 }
 
 function setAssessmentType(type) {
+    flushContextSave();
     state.assessmentType = type;
     loadOrCreateCurrentDb();
     renderAllUI();
@@ -704,18 +711,19 @@ function toggleSignatures() { $('signatures-body').classList.toggle('hidden'); $
 
 /* ===================== TOPSHIRIQ BALLARI ===================== */
 function setTaskCount(count) {
-    if (count < 1 || count > 15) return;
+    if (count < 1) return;
+    if (count > 15) { showToast("Topshiriqlar soni 15 tadan oshmasligi kerak", 'warning'); return; }
     const cur = state.tasks.length;
     if (count > cur) {
         for (let i = cur; i < count; i++) {
             state.tasks.push(10);
-            state.students.forEach(s => s.scores.push(0));
+            state.students.forEach(s => { s.scores.push(0); s.answers = [...(s.answers || []), '']; });
             state.questions.push({ text: `${i + 1}-topshiriq savoli matnini kiriting`, type: 'mcq', options: ['A variant', 'B variant', 'C variant', 'D variant'], correct: 'A', maxScore: 10 });
         }
     } else if (count < cur) {
         if (!confirm(`Topshiriqlar ${cur} tadan ${count} taga kamaytiriladi. Olib tashlangan topshiriqlarning ballari va savollari o'chadi. Davom etasizmi?`)) return;
         state.tasks = state.tasks.slice(0, count);
-        state.students.forEach(s => s.scores = s.scores.slice(0, count));
+        state.students.forEach(s => { s.scores = s.scores.slice(0, count); s.answers = (s.answers || []).slice(0, count); });
         state.questions = state.questions.slice(0, count);
     }
     renderTasksGrid(); renderQuestionsBuilder(); updateUIHeaders(); saveCurrentClassDatabase(false);
@@ -736,7 +744,7 @@ function removeTask(i) {
     if (state.tasks.length <= 1) { showToast("Kamida 1 ta topshiriq bo'lishi shart", 'warning'); return; }
     if (!confirm(`${i + 1}-topshiriq o'chirilsinmi? Barcha o'quvchilarning shu topshiriq ballari ham o'chadi.`)) return;
     state.tasks.splice(i, 1); state.questions.splice(i, 1);
-    state.students.forEach(s => s.scores.splice(i, 1));
+    state.students.forEach(s => { s.scores.splice(i, 1); if (s.answers) s.answers.splice(i, 1); });
     renderTasksGrid(); renderQuestionsBuilder(); updateUIHeaders(); saveCurrentClassDatabase(false);
 }
 
@@ -770,12 +778,21 @@ function renderTasksGrid() {
 
 /* ===================== O'QUVCHILAR ===================== */
 function newId(p = 'st') { return `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`; }
-function makeStudent(name, p = 'st') { return { id: newId(p), name, scores: state.tasks.map(() => 0), submittedAt: null }; }
+function addStudentNames(names) {
+    const have = new Set(state.students.map(s => s.name.trim().toLowerCase()));
+    let added = 0;
+    names.forEach(n => {
+        n = String(n).trim().replace(/\s+/g, ' '); const k = n.toLowerCase();
+        if (n && !have.has(k)) { have.add(k); state.students.push(makeStudent(n)); added++; }
+    });
+    return added;
+}
+function makeStudent(name, p = 'st') { return { id: newId(p), name, scores: state.tasks.map(() => 0), answers: state.tasks.map(() => ''), submittedAt: null }; }
 
 function addSingleStudent() {
     const inp = $('new-student-input'), name = inp.value.trim();
     if (!name) return;
-    state.students.push(makeStudent(name));
+    if (!addStudentNames([name])) { showToast("Bu o'quvchi ro'yxatda allaqachon bor", 'warning'); return; }
     inp.value = '';
     renderStudentsList(); updateUIHeaders(); saveCurrentClassDatabase(false);
 }
@@ -796,10 +813,11 @@ function closePasteModal() { $('paste-modal').classList.add('hidden'); $('paste-
 function processPastedStudents() {
     const lines = $('paste-textarea').value.split(/\r?\n/).map(l => l.replace(/^\s*\d+[\.\)\-\s]+/, '').trim()).filter(l => l.length > 1);
     if (!lines.length) { showToast("Matnda o'quvchi ismlari topilmadi", 'warning'); return; }
-    lines.forEach(n => state.students.push(makeStudent(n)));
+    const added = addStudentNames(lines);
     $('paste-textarea').value = '';
     closePasteModal();
-    renderStudentsList(); updateUIHeaders(); saveCurrentClassDatabase(true);
+    renderStudentsList(); updateUIHeaders(); saveCurrentClassDatabase(false);
+    showToast(added ? `${added} ta o'quvchi qo'shildi` : "Barcha ismlar ro'yxatda allaqachon bor", added ? 'success' : 'warning');
 }
 function handleDrop(e) { e.preventDefault(); if (e.dataTransfer.files.length) parseExcelFile(e.dataTransfer.files[0]); }
 function handleExcelUpload(e) { if (e.target.files.length) { parseExcelFile(e.target.files[0]); e.target.value = ''; } }
@@ -810,12 +828,13 @@ function parseExcelFile(file) {
         try {
             const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
             const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
-            let added = 0;
+            const names = [];
             rows.forEach(row => {
                 if (!row || !row.length) return;
                 const cand = row.find(c => typeof c === 'string' && c.trim().length > 3 && !/^(№|F\.I\.Sh|Ism|O'quvchi|Jami)/i.test(c.trim()));
-                if (cand) { state.students.push(makeStudent(cand.trim(), 'xl')); added++; }
+                if (cand) names.push(cand.trim());
             });
+            const added = addStudentNames(names);
             if (added) { renderStudentsList(); updateUIHeaders(); saveCurrentClassDatabase(false); showToast(`${added} ta o'quvchi qo'shildi`, 'success'); }
             else showToast("Faylda o'quvchi ismlari topilmadi", 'warning');
         } catch (err) { showToast("Excel faylni o'qishda xatolik", 'error'); }
@@ -840,57 +859,37 @@ function renderStudentsList() {
 }
 
 /* ===================== TEST TUZUVCHI ===================== */
-const QTYPES = [['mcq', 'Test (A, B, C, D)'], ['short', 'Qisqa javob / Raqam'], ['xlsx_table', 'Excel: jadval ma\'lumotlari'], ['xlsx_formula', 'Excel: formulalar'], ['xlsx_chart', 'Excel: diagrammalar'], ['sql', 'Access: SQL so\'rov'], ['manual', 'Qo\'lda (o\'qituvchi baholaydi)']];
-const FILE_TYPES = ['xlsx_table', 'xlsx_formula', 'xlsx_chart'];
-function cfgOf(q) { if (!q.cfg || typeof q.cfg !== 'object') q.cfg = {}; return q.cfg; }
-function cfgInput(i, key, label, ph, val, wide) {
-    return `<label class="block ${wide ? 'sm:col-span-2' : ''}"><span class="lbl">${label}</span><input type="text" value="${esc(val)}" placeholder="${esc(ph)}" onchange="updateCfg(${i},'${key}',this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold outline-none focus:border-sky-500"></label>`;
-}
-function slotSel(i, c) {
-    return `<label class="block"><span class="lbl">Qaysi fayl</span><select onchange="updateCfg(${i},'slot',this.value)" class="sel"><option value="1" ${c.slot != 2 ? 'selected' : ''}>1-fayl (Excel)</option><option value="2" ${c.slot == 2 ? 'selected' : ''}>2-fayl (Access eksporti)</option></select></label>`;
-}
-function renderCfg(q, i) {
-    const c = cfgOf(q), t = q.type, slot = c.slot == 2 ? 2 : 1;
-    const et = (state.etalon || {})['s' + slot];
-    const flag = FILE_TYPES.includes(t) ? `<div class="text-[11px] font-bold ${et ? 'text-emerald-700' : 'text-amber-700'}">${et ? '✓ Etalon fayl yuklangan' : `⚠ ${slot}-etalon fayl yuklanmagan — yuqorida yuklang, aks holda bu topshiriq tekshirilmaydi`}</div>` : '';
-    let body = '';
-    if (t === 'xlsx_table') body = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${slotSel(i, c)}${cfgInput(i, 'sheet', 'Varaq nomi (ixtiyoriy)', 'masalan: books', c.sheet || '')}${cfgInput(i, 'range', 'Tekshiriladigan diapazon', 'A1:D6 (bo\'sh = etalondagi hamma katak)', c.range || '')}</div>`;
-    else if (t === 'xlsx_formula') body = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${slotSel(i, c)}${cfgInput(i, 'range', 'Formulali kataklar', 'E2:E6 (bo\'sh = etalondagi hamma formula)', c.range || '', true)}</div>`;
-    else if (t === 'xlsx_chart') body = `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${slotSel(i, c)}${cfgInput(i, 'charts', 'Diagramma nomlari (; bilan ajrating)', 'Main_info; C diagramma', c.charts || '', true)}</div>`;
-    else if (t === 'sql') body = `<div class="grid grid-cols-1 gap-2">${cfgInput(i, 'sql', "To'g'ri SQL so'rov (etalon)", 'SELECT book_id, [Book name] FROM books WHERE Language="english"', c.sql || '', true)}</div>`;
-    else if (t === 'manual') body = `<div class="text-[11px] font-semibold text-slate-500">Bu topshiriq avtomatik tekshirilmaydi — ballni vedomostda o'zingiz qo'yasiz.</div>`;
-    return body + flag;
-}
 function renderQuestionsBuilder() {
     while (state.questions.length < state.tasks.length) {
         const i = state.questions.length;
         state.questions.push({ text: `${i + 1}-topshiriq savoli`, type: 'mcq', options: ['A variant', 'B variant', 'C variant', 'D variant'], correct: 'A', maxScore: state.tasks[i] || 10 });
     }
-    renderBuilderPanel();
     $('questions-builder-list').innerHTML = state.questions.map((q, i) => `
       <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs font-extrabold text-sky-700 bg-sky-100 px-2.5 py-1 rounded-lg">${i + 1}-topshiriq (${state.tasks[i]} ball)</span>
           <select onchange="changeQuestionType(${i}, this.value)" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold">
-            ${QTYPES.map(([v, l]) => `<option value="${v}" ${q.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-        <textarea rows="${q.text && q.text.length > 140 ? 4 : 2}" onchange="updateQuestionField(${i}, 'text', this.value)" placeholder="Savol matnini kiriting..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold outline-none focus:border-sky-500">${esc(q.text)}</textarea>
+            <option value="mcq" ${q.type === 'mcq' ? 'selected' : ''}>Test (A, B, C, D)</option>
+            <option value="short" ${q.type === 'short' ? 'selected' : ''}>Qisqa javob / Raqam</option>
+            <option value="written" ${q.type === 'written' ? 'selected' : ''}>Yozma javob (o'qituvchi baholaydi)</option></select></div>
+        <textarea rows="2" onchange="updateQuestionField(${i}, 'text', this.value)" placeholder="Savol matnini kiriting..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold outline-none focus:border-sky-500">${esc(q.text)}</textarea>
+        ${q.image ? `<div class="space-y-1"><img src="${esc(q.image)}" alt="" class="max-h-56 rounded-xl border border-slate-200 bg-white"><button onclick="removeQuestionImage(${i})" class="text-[11px] font-bold text-rose-600 hover:underline">Rasmni olib tashlash</button></div>` : ''}
+        ${arr(q.parts).length ? `<div class="text-xs space-y-0.5 p-2.5 rounded-xl bg-white border border-slate-200"><div class="font-bold text-slate-500 text-[10px] uppercase">Javob varag'i qismlari</div>${arr(q.parts).map(pt => `<div><b>${esc(pt.label)})</b> ${esc(pt.text)} <span class="text-sky-600 font-bold">[${esc(pt.max)} ball]</span></div>`).join('')}</div>` : ''}
         ${q.type === 'mcq' ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${['A','B','C','D'].map((k, o) => `<div class="flex items-center gap-2 px-3 py-1.5 rounded-xl border ${q.correct === k ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white'}">
             <input type="radio" name="correct_${i}" ${q.correct === k ? 'checked' : ''} onchange="updateQuestionField(${i}, 'correct', '${k}', true)" title="To'g'ri javob">
             <span class="text-xs font-bold text-slate-600">${k})</span>
             <input type="text" value="${esc(q.options[o])}" onchange="updateQuestionOption(${i}, ${o}, this.value)" class="flex-1 text-xs outline-none bg-transparent"></div>`).join('')}</div>`
-        : q.type === 'short' ? `<div class="flex items-center gap-2"><span class="text-xs font-bold text-emerald-700">To'g'ri javob kaliti:</span>
-            <input type="text" value="${esc(q.correct)}" onchange="updateQuestionField(${i}, 'correct', this.value)" placeholder="Masalan: 1024 yoki Python" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-xs font-bold outline-none"></div>`
-        : renderCfg(q, i)}
+        : `<div class="flex items-center gap-2"><span class="text-xs font-bold text-emerald-700">${q.type === 'written' ? "Namunaviy javob / baho mezoni (ixtiyoriy):" : "To'g'ri javob kaliti:"}</span>
+            <input type="text" value="${esc(q.correct)}" onchange="updateQuestionField(${i}, 'correct', this.value)" placeholder="${q.type === 'written' ? 'Faqat o‘qituvchi ko‘radi' : 'Masalan: 1024 yoki Python | python (| — bir nechta to‘g‘ri javob)'}" class="w-80 max-w-full px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-xs font-bold outline-none"></div>`}
       </div>`).join('');
 }
+function removeQuestionImage(i) { state.questions[i].image = ''; renderQuestionsBuilder(); saveCurrentClassDatabase(false); }
 function changeQuestionType(i, type) {
-    const q = state.questions[i];
-    q.type = type; q.correct = type === 'mcq' ? 'A' : '';
-    q.cfg = defaultCfg(type, q.text);
+    state.questions[i].type = type;
+    state.questions[i].correct = type === 'mcq' ? 'A' : '';
     renderQuestionsBuilder(); saveCurrentClassDatabase(false);
 }
-function updateCfg(i, k, v) { cfgOf(state.questions[i])[k] = v; saveCurrentClassDatabase(false); renderQuestionsBuilder(); }
 function updateQuestionField(i, f, v, rerender = false) {
     state.questions[i][f] = v;
     saveCurrentClassDatabase(false);
@@ -903,11 +902,18 @@ function saveQuestionsToDb() {
     showToast(`${getClassCode()}-sinf topshiriqlari saqlandi va o'quvchilar uchun ochildi!`, 'success');
 }
 function copyStudentLink() {
+    saveCurrentClassDatabase(false); // test buluttga albatta yozilgan bo'lsin
     const url = new URL(location.href);
-    url.search = '';
+    url.search = ''; url.hash = '';
     url.searchParams.set('mode', 'student');
     url.searchParams.set('class', getClassCode());
-    const fbu = localStorage.getItem(P + 'fb_url'); if (fbu) { url.searchParams.set('fb', fbu); url.searchParams.set('sc', schoolCode()); }
+    url.searchParams.set('exam', getCurrentDbKey());
+    const fbUrl = localStorage.getItem(P + 'fb_url');
+    if (isCloudConnected && fbUrl) { // o'quvchi telefonida Firebase sozlamasi yo'q — havolaga qo'shamiz
+        url.searchParams.set('fb', fbUrl);
+        const fk = localStorage.getItem(P + 'fb_key'); if (fk) url.searchParams.set('fk', fk);
+        url.searchParams.set('sc', schoolCode());
+    }
     const text = url.toString();
     if (location.protocol === 'file:') alert("DIQQAT: bu fayl kompyuteringizdan (file://) ochilgan, shuning uchun havola boshqa qurilmalarda ISHLAMAYDI. Faylni internetga joylang (Netlify Drop, GitHub Pages yoki Firebase Hosting) va o'sha manzildan oching.");
     else if (!isCloudConnected) alert("DIQQAT: Bulut baza ulanmagan. O'quvchi telefonida sizning ma'lumotlaringiz bo'lmaydi. Yuqoridagi «Lokal baza» tugmasi orqali Firebase ni ulang.");
@@ -916,272 +922,13 @@ function copyStudentLink() {
     else prompt('Havolani nusxalang:', text);
 }
 
-/* ===================== PDF → AVTOMATIK TOPSHIRIQ, ETALON, TEKSHIRISH ===================== */
-const normApos = s => String(s || '').toLowerCase().replace(/[‘’ʻʼ`´]/g, "'");
-function renderBuilderPanel() {
-    const ps = $('pdf-status'), es = $('etalon-status');
-    if (!ps || !es) return;
-    ps.innerHTML = state.pdfName
-        ? `<i class="fa-solid fa-circle-check text-emerald-600"></i> ${esc(state.pdfName)} — ${state.pdfData ? "o'quvchilarga PDF ko'rinishida ham beriladi" : "PDF hajmi katta (1,2 MB dan ortiq): o'quvchilarga faqat topshiriq matni beriladi"}`
-        : 'PDF hali yuklanmagan.';
-    const et = state.etalon || {};
-    es.innerHTML = [1, 2].map(s => { const e = et['s' + s];
-        return `<span class="px-2.5 py-1 rounded-lg border ${e ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white border-slate-200 text-slate-500'}">${s}-fayl: ${e ? '✓ ' + esc(e.name || '') + ` (${arr(e.sheets).length} varaq, ${arr(e.charts).length} diagramma)` : 'yuklanmagan'}</span>`; }).join('');
-}
-async function extractPdfText(buf) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
-    let out = '';
-    for (let p = 1; p <= pdf.numPages; p++) {
-        const tc = await (await pdf.getPage(p)).getTextContent();
-        const rows = {};
-        tc.items.forEach(it => { const y = Math.round(it.transform[5] / 3); (rows[y] = rows[y] || []).push(it); });
-        out += Object.keys(rows).map(Number).sort((a, b) => b - a)
-            .map(y => { let line = '', end = null;
-                rows[y].sort((a, b) => a.transform[4] - b.transform[4]).forEach(it => {
-                    if (end !== null && it.transform[4] - end > (it.height || 10) * 0.2 && !line.endsWith(' ') && !it.str.startsWith(' ')) line += ' ';
-                    line += it.str; end = it.transform[4] + (it.width || 0); });
-                return line; }).join('\n') + '\n';
-    }
-    return out;
-}
-function parseBsbText(raw) {
-    let t = String(raw).replace(/\d{8,}\s*(?:eMaktab|eMakta|eMakt|eMak|eMa|eM|e)?/g, ' ');
-    const cut = t.search(/Baholash mezoni/i); if (cut > 0) t = t.slice(0, cut);
-    const cp = t.replace(/\s+/g, '');
-    const info = { bsb: (/(\d)-?BSB/i.exec(cp) || [])[1], grade: (/(\d{1,2})-?sinf/i.exec(cp) || [])[1], informatika: /informatika/i.test(cp) };
-    const TS = 't\\s*o\\s*p\\s*s\\s*h\\s*i\\s*r\\s*i\\s*q';
-    const tasks = [], re = new RegExp('(\\d+)\\s*-\\s*' + TS + '\\s*\\.\\s*([\\s\\S]*?)(?=\\d+\\s*-\\s*' + TS + '\\s*\\.|$)', 'gi');
-    let m;
-    while ((m = re.exec(t))) {
-        let body = m[2].replace(/\s+/g, ' ').trim();
-        const pm = /\[\s*(\d+(?:[.,]\d+)?)\s*b\s*a\s*l\s*l\s*\]/i.exec(body);
-        const pts = pm ? parseFloat(pm[1].replace(',', '.')) : 5;
-        body = body.replace(/\[\s*\d+(?:[.,]\d+)?\s*b\s*a\s*l\s*l\s*\]/gi, '').trim();
-        if (body.length > 700) body = body.slice(0, 700) + '…';
-        tasks.push({ n: +m[1], pts, text: body });
-    }
-    return { info, tasks };
-}
-function guessType(text) {
-    const x = normApos(text);
-    if (/so'rov/.test(x)) return 'sql';
-    if (/diagramma|grafik/.test(x)) return 'xlsx_chart';
-    if (/formula/.test(x)) return 'xlsx_formula';
-    if (/access/.test(x)) return 'xlsx_table';
-    if (/excel|katakcha/.test(x)) return 'xlsx_table';
-    return 'manual';
-}
-function defaultCfg(type, text) {
-    const raw = String(text || ''), isAcc = /access/i.test(raw);
-    if (type === 'xlsx_table') {
-        const rg = /[A-Za-z]+\d+\s*:\s*[A-Za-z]+\d+/.exec(raw), tb = /(\w+)\s+nomli\s+jadval/i.exec(raw);
-        return { slot: isAcc ? 2 : 1, sheet: isAcc && tb ? tb[1] : '', range: !isAcc && rg ? rg[0].replace(/\s/g, '').toUpperCase() : '' };
-    }
-    if (type === 'xlsx_formula') return { slot: 1, range: '' };
-    if (type === 'xlsx_chart') {
-        const names = [], a = /([A-Za-z_]\w*)\s+nomli\s+diagramma/i.exec(raw), b = /\b([A-Z])\s+diagramma\s+deb/.exec(raw);
-        if (a) names.push(a[1]); if (b) names.push(b[1] + ' diagramma');
-        return { slot: 1, charts: names.join('; ') };
-    }
-    if (type === 'sql') {
-        const sql = /ingliz va rus/i.test(raw) ? 'SELECT book_id, [Book name], Author, Language FROM books WHERE Language="english" OR Language="russian";' : '';
-        return { sql };
-    }
-    return {};
-}
-function readAsDataURL(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); }); }
-async function handleBsbPdf(e) {
-    const file = e.target.files[0]; e.target.value = '';
-    if (!file) return;
-    if (typeof pdfjsLib === 'undefined') { showToast("PDF kutubxonasi yuklanmadi — internetni tekshiring", 'error'); return; }
-    showToast('PDF o\'qilmoqda...', 'info');
-    try {
-        const text = await extractPdfText(await file.arrayBuffer());
-        const parsed = parseBsbText(text);
-        const dataUrl = file.size <= 1.2 * 1024 * 1024 ? await readAsDataURL(file) : null;
-        applyParsedBsb(parsed, dataUrl, file.name);
-    } catch (err) { console.error(err); showToast("PDF ni o'qib bo'lmadi: " + err.message, 'error'); }
-}
-function applyParsedBsb(p, dataUrl, name) {
-    if (!p.tasks.length) { showToast("PDF dan topshiriqlar topilmadi. Matn «1-topshiriq.» ko'rinishida yozilganini tekshiring (skaner qilingan rasm bo'lmasin).", 'error'); return; }
-    let changed = state.assessmentType !== 'BSB';
-    state.assessmentType = 'BSB';
-    if (p.info.bsb && /^[1-4]$/.test(p.info.bsb)) { const v = p.info.bsb + '-BSB'; if (state.bsbNum !== v) { $('select-bsb-num').value = v; changed = true; } }
-    if (p.info.grade) { const g = p.info.grade + '-sinf'; if (state.grade !== g && [...$('select-grade').options].some(o => o.value === g)) { $('select-grade').value = g; changed = true; } }
-    if (p.info.informatika && state.subject !== 'Informatika va AT') { $('select-subject').value = 'Informatika va AT'; changed = true; }
-    if (changed) switchClassContext();
-    if (state.students.some(s => s.submittedAt) && !confirm(`${getClassCode()}-sinf (${getWorkType()}) uchun o'quvchilar natijalari bor. Yangi PDF yuklansa ballar nolga tushadi. Davom etasizmi?`)) return;
-    state.tasks = p.tasks.map(t => t.pts);
-    state.students.forEach(s => { s.scores = state.tasks.map(() => 0); s.submittedAt = null; s.notes = []; });
-    state.questions = p.tasks.map(t => { const type = guessType(t.text);
-        return { text: t.text, type, options: ['A variant', 'B variant', 'C variant', 'D variant'], correct: '', maxScore: t.pts, cfg: defaultCfg(type, t.text) }; });
-    state.pdfName = name; state.pdfData = dataUrl;
-    renderAllUI();
-    saveCurrentClassDatabase(false);
-    const need = state.questions.some(q => FILE_TYPES.includes(q.type)) && !(state.etalon && (state.etalon.s1 || state.etalon.s2));
-    showToast(`${p.tasks.length} ta topshiriq (${sumOf(state.tasks)} ball) o'quvchilarga ochildi!` + (need ? ' Endi etalon faylni yuklang.' : ''), need ? 'warning' : 'success');
-    if (!isCloudConnected) setTimeout(() => showToast("Bulut baza ulanmagan: o'quvchi telefoni topshiriqni ko'rishi uchun Firebase ni ulang", 'warning'), 3200);
-}
-async function handleEtalon(slot, e) {
-    const f = e.target.files[0]; e.target.value = '';
-    if (!f) return;
-    try {
-        const snap = await snapshotXlsx(await f.arrayBuffer());
-        snap.name = f.name;
-        state.etalon = state.etalon || {};
-        state.etalon['s' + slot] = snap;
-        saveCurrentClassDatabase(false);
-        renderQuestionsBuilder();
-        showToast(`${slot}-etalon o'qildi: ${arr(snap.sheets).length} varaq, ${arr(snap.charts).length} diagramma`, 'success');
-    } catch (err) { console.error(err); showToast("Faylni o'qib bo'lmadi (.xlsx bo'lishi kerak): " + err.message, 'error'); }
-}
-async function snapshotXlsx(buf) {
-    const wb = XLSX.read(buf, { type: 'array', cellFormula: true, cellDates: false });
-    const sheets = wb.SheetNames.map(name => {
-        const ws = wb.Sheets[name], cells = {};
-        Object.keys(ws).forEach(a => {
-            if (a[0] === '!') return;
-            const c = ws[a]; let v = c.v;
-            if (v instanceof Date) v = v.toISOString();
-            if (v === undefined || v === null || (typeof v === 'number' && !isFinite(v))) v = '';
-            if (v === '' && !c.f) return;
-            cells[a] = { v, f: c.f ? String(c.f) : '' };
-        });
-        return { name, cells };
-    });
-    const charts = [];
-    try {
-        const zip = await JSZip.loadAsync(buf);
-        const CN = 'http://schemas.openxmlformats.org/drawingml/2006/chart', AN = 'http://schemas.openxmlformats.org/drawingml/2006/main';
-        const names = Object.keys(zip.files).filter(n => /^xl\/charts\/chart\d+\.xml$/.test(n)).sort();
-        for (const n of names) {
-            const doc = new DOMParser().parseFromString(await zip.files[n].async('string'), 'application/xml');
-            const te = doc.getElementsByTagNameNS(CN, 'title')[0];
-            let title = '';
-            if (te) { title = [...te.getElementsByTagNameNS(AN, 't')].map(x => x.textContent).join(''); if (!title) { const v = te.getElementsByTagNameNS(CN, 'v')[0]; title = v ? v.textContent : ''; } }
-            const refs = [...doc.getElementsByTagNameNS(CN, 'val')].map(v => { const f = v.getElementsByTagNameNS(CN, 'f')[0]; return f ? f.textContent : ''; }).filter(Boolean);
-            charts.push({ title: title.trim(), refs });
-        }
-    } catch (e) { /* .xls yoki diagrammasiz fayl */ }
-    return { sheets, charts };
-}
-
-/* ---- tekshirish yordamchilari ---- */
-const normName = s => String(s || '').toLowerCase().replace(/[\s_]+/g, '');
-const normRef = s => String(s || '').replace(/^.*!/, '').replace(/\$/g, '').replace(/'/g, '').toUpperCase();
-function cellKey(c) {
-    if (!c) return '';
-    const v = c.v;
-    if (typeof v === 'number') return 'n' + Math.round(v * 1e6) / 1e6;
-    const s = String(v ?? '').trim();
-    if (/^-?\d+([.,]\d+)?$/.test(s)) return 'n' + Math.round(parseFloat(s.replace(',', '.')) * 1e6) / 1e6;
-    return 't' + s.toLowerCase().replace(/\s+/g, ' ');
-}
-function rangeAddrs(r) {
-    const out = [];
-    try { const d = XLSX.utils.decode_range(String(r).replace(/\$/g, '').toUpperCase());
-        for (let R = d.s.r; R <= d.e.r; R++) for (let C = d.s.c; C <= d.e.c; C++) out.push(XLSX.utils.encode_cell({ r: R, c: C })); } catch (e) {}
-    return out;
-}
-function sortAddrs(a) { return a.sort((x, y) => { const p = XLSX.utils.decode_cell(x), q = XLSX.utils.decode_cell(y); return p.r - q.r || p.c - q.c; }); }
-function pickSheet(snap, name) {
-    const ss = arr(snap.sheets);
-    return (name && ss.find(s => normName(s.name) === normName(name))) || ss[0] || { cells: {} };
-}
-function parseSql(s) {
-    s = String(s || '').replace(/\s+/g, ' ').replace(/;/g, ' ').trim();
-    const m = /^\s*select\s+(.+?)\s+from\s+(.+)$/i.exec(s);
-    if (!m) return null;
-    const fields = new Set(m[1].split(',').map(f => f.split(/\s+as\s+/i)[0].trim().replace(/[\[\]"`()]/g, '').replace(/^\w+\./, '').trim().toLowerCase()).filter(Boolean));
-    const tm = /^\(*\s*\[?([\w ]+?)\]?\s*(?:where|order|group|$|\))/i.exec(m[2]);
-    const table = (tm ? tm[1] : m[2].split(/\s+/)[0]).replace(/[\[\]"`();]/g, '').trim().toLowerCase();
-    const wi = m[2].search(/\bwhere\b/i), where = wi >= 0 ? m[2].slice(wi) : '';
-    const lits = new Set();
-    for (const x of where.matchAll(/(["'])(.*?)\1/g)) lits.add(x[2].trim().toLowerCase());
-    for (const x of where.matchAll(/[=<>]\s*(-?\d+(?:\.\d+)?)/g)) lits.add('#' + x[1]);
-    return { fields, table, lits };
-}
-const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
-function gradeQuestion(db, q, i, snaps) {
-    const max = Number(db.tasks[i]) || 10, c = q.cfg || {};
-    const R = (f, note) => ({ score: Math.max(0, Math.min(max, r1(f * max))), note });
-    if (q.type === 'mcq') {
-        const sel = document.querySelector(`input[name="portal_ans_${i}"]:checked`);
-        const ok = sel && sel.value.toUpperCase() === String(q.correct || '').trim().toUpperCase();
-        return R(ok ? 1 : 0, ok ? "To'g'ri" : (sel ? "Noto'g'ri" : 'Javob berilmadi'));
-    }
-    if (q.type === 'short') {
-        const el = $(`portal_short_${i}`), norm = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
-        const a = norm(el && el.value), ok = a !== '' && a === norm(q.correct);
-        return R(ok ? 1 : 0, ok ? "To'g'ri" : (a ? "Noto'g'ri" : 'Javob berilmadi'));
-    }
-    if (q.type === 'manual') return R(0, "O'qituvchi tekshiradi");
-    if (q.type === 'sql') {
-        const el = $(`portal_sql_${i}`), got = parseSql(el && el.value), exp = parseSql(c.sql);
-        if (!el || !el.value.trim()) return R(0, 'So\'rov yozilmadi');
-        if (!exp) return R(0, "Etalon SQL kiritilmagan — o'qituvchi tekshiradi");
-        if (!got) return R(0, "SELECT ... FROM ... ko'rinishida emas");
-        let f = 0; const parts = [];
-        if (got.table === exp.table) { f += 0.5; parts.push("so'rov yaratilgan"); } else parts.push(`jadval noto'g'ri (${exp.table} kerak)`);
-        if (got.table === exp.table && sameSet(got.fields, exp.fields)) { f += 0.25; parts.push("maydonlar to'g'ri"); } else parts.push("maydonlar noto'g'ri");
-        if (got.table === exp.table && sameSet(got.lits, exp.lits)) { f += 0.25; parts.push("shart to'g'ri"); } else parts.push("shart noto'g'ri");
-        return R(f, parts.join(', '));
-    }
-    // Excel turlari
-    const slot = String(c.slot == 2 ? 2 : 1), st = snaps[slot], et = (db.etalon || {})['s' + slot];
-    if (!et) return R(0, "Etalon yo'q — o'qituvchi tekshiradi");
-    if (!st) return R(0, 'Fayl yuklanmadi');
-    if (st.error) return R(0, "Faylni o'qib bo'lmadi (.xlsx kerak)");
-    if (q.type === 'xlsx_table') {
-        const es = pickSheet(et, c.sheet), ss = pickSheet(st, c.sheet);
-        const addrs = (c.range ? rangeAddrs(c.range) : Object.keys(es.cells || {})).filter(a => (es.cells || {})[a]);
-        if (!addrs.length) return R(0, "Etalon varaq bo'sh");
-        const ok = addrs.filter(a => cellKey(es.cells[a]) === cellKey((ss.cells || {})[a])).length;
-        return R(ok / addrs.length, `${ok}/${addrs.length} katak to'g'ri`);
-    }
-    if (q.type === 'xlsx_formula') {
-        const es = pickSheet(et, c.sheet), ss = pickSheet(st, c.sheet), ec = es.cells || {}, sc = ss.cells || {};
-        const addrs = sortAddrs((c.range ? rangeAddrs(c.range) : Object.keys(ec).filter(a => ec[a].f)).filter(a => ec[a]));
-        if (!addrs.length) return R(0, "Etalonda formula yo'q");
-        const good = a => sc[a] && sc[a].f && cellKey(sc[a]) === cellKey(ec[a]);
-        let f;
-        if (addrs.length === 1) f = good(addrs[0]) ? 1 : 0;
-        else f = (good(addrs[0]) ? 0.5 : 0) + 0.5 * addrs.slice(1).filter(good).length / (addrs.length - 1);
-        const n = addrs.filter(good).length;
-        return R(f, `${n}/${addrs.length} formula to'g'ri` + (addrs.some(a => sc[a] && !sc[a].f) ? " (ba'zi kataklarga formula emas, son yozilgan)" : ''));
-    }
-    if (q.type === 'xlsx_chart') {
-        const sc = arr(st.charts), ec = arr(et.charts);
-        const lines = String(c.charts || '').split(';').map(s => s.trim()).filter(Boolean).map(l => { const [t, r] = l.split('|').map(x => x.trim()); return { title: t, ref: r || '' }; });
-        if (!lines.length) {
-            if (!ec.length) return R(0, "Etalonda diagramma yo'q");
-            return R(Math.min(sc.length, ec.length) / ec.length, `${sc.length} ta diagramma topildi (${ec.length} ta kerak)`);
-        }
-        let total = 0; const notes = [];
-        lines.forEach(l => {
-            const nt = normName(l.title);
-            const sMatch = sc.find(ch => nt && normName(ch.title).includes(nt));
-            const eMatch = ec.find(ch => nt && normName(ch.title).includes(nt));
-            const expected = eMatch ? arr(eMatch.refs).map(normRef) : (l.ref ? [normRef(l.ref)] : []);
-            const dataOk = ch => expected.every(r => arr(ch.refs).map(normRef).includes(r));
-            let part = 0;
-            if (sMatch) part += 0.5;
-            if (expected.length ? sc.some(dataOk) : !!sMatch) part += 0.5;
-            total += part / lines.length;
-            notes.push(`${l.title}: ${part === 1 ? "to'g'ri" : part === 0 ? 'topilmadi' : sMatch ? "ma'lumot noto'g'ri" : "nomi noto'g'ri"}`);
-        });
-        return R(total, notes.join('; '));
-    }
-    return R(0, '');
-}
-
 /* ===================== O'QUVCHI OYNASI ===================== */
 function initStudentPortal() {
     $('portal-result-card').classList.add('hidden');
     $('portal-submit-wrapper').classList.remove('hidden');
-    const set = new Set([getClassCode()]);
-    Object.values(allDatabases).forEach(db => { if (db.classCode) set.add(db.classCode); });
+    const lock = isStudentMode && studentExamKey && allDatabases[studentExamKey];
+    const set = new Set([lock ? lock.classCode : getClassCode()]);
+    if (!lock) Object.values(allDatabases).forEach(db => { if (db.classCode) set.add(db.classCode); });
     const prev = $('portal-class-select').value;
     const sel = Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     const pick = set.has(prev) ? prev : getClassCode();
@@ -1190,94 +937,117 @@ function initStudentPortal() {
 }
 function loadPortalClassData() {
     const cls = $('portal-class-select').value;
-    const dbs = Object.values(allDatabases).filter(db => db.classCode === cls);
-    const cur = getCurrentDbKey();
+    let dbs = Object.values(allDatabases).filter(db => db.classCode === cls);
+    if (isStudentMode && studentExamKey && allDatabases[studentExamKey]) dbs = dbs.filter(db => db.dbKey === studentExamKey);
+    const cur = (isStudentMode && studentExamKey) || getCurrentDbKey();
     $('portal-exam-select').innerHTML = dbs.map(db =>
         `<option value="${esc(db.dbKey)}" ${db.dbKey === cur ? 'selected' : ''}>${esc(db.subject)} — ${esc(db.quarter)} (${esc(dbWorkType(db))})</option>`).join('');
     loadPortalQuestions();
-}
-function portalHeaderHtml(db) {
-    const slots = new Set();
-    db.questions.forEach(q => { if (FILE_TYPES.includes(q.type)) slots.add(String((q.cfg && q.cfg.slot) == 2 ? 2 : 1)); });
-    let h = '';
-    if (db.pdfData) h += `<div class="flex flex-wrap items-center gap-3 p-3 rounded-2xl bg-indigo-50 border border-indigo-200"><i class="fa-solid fa-file-pdf text-rose-500 text-xl"></i><span class="text-xs font-bold text-indigo-900 flex-1 min-w-0 truncate">${esc(db.pdfName || 'BSB topshiriqlari.pdf')}</span><button type="button" onclick="openPortalPdf()" class="btn btn-soft">Topshiriq PDF sini ochish</button></div>`;
-    [...slots].sort().forEach(s => {
-        h += `<div class="p-4 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50 space-y-2">
-          <div class="text-xs font-extrabold text-emerald-800"><i class="fa-solid fa-file-excel"></i> ${s === '1' ? 'Bajargan Excel faylingizni yuklang (.xlsx)' : 'Access jadvalini Excel (.xlsx) ga eksport qilib yuklang'}</div>
-          <input type="file" id="portal_file_${s}" accept=".xlsx,.xlsm,.xls" class="text-xs w-full">
-          ${s === '2' ? `<div class="text-[11px] text-emerald-700">Access: Tashqi ma'lumotlar (External Data) → Excel orqali jadvalni eksport qiling.</div>` : ''}</div>`;
-    });
-    return h;
-}
-function openPortalPdf() {
-    const db = allDatabases[$('portal-exam-select').value];
-    if (!db || !db.pdfData) return;
-    try {
-        const bin = atob(db.pdfData.split(',')[1]), u = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-        window.open(URL.createObjectURL(new Blob([u], { type: 'application/pdf' })), '_blank');
-    } catch (e) { showToast('PDF ochilmadi', 'error'); }
 }
 function loadPortalQuestions() {
     const db = allDatabases[$('portal-exam-select').value];
     const qc = $('portal-questions-container'), ss = $('portal-student-select');
     $('portal-result-card').classList.add('hidden');
     $('portal-submit-wrapper').classList.remove('hidden');
-    if (!db) { ss.innerHTML = ''; qc.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">Ushbu sinf uchun faol topshiriq topilmadi.</div>`; return; }
+    if (!db) { ss.innerHTML = ''; qc.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">${isStudentMode && cloudExpected && !cloudReady ? "Ma'lumotlar yuklanmoqda..." : "Ushbu sinf uchun faol topshiriq topilmadi."}</div>`; return; }
     ss.innerHTML = db.students.length
-        ? db.students.map(s => `<option value="${esc(s.id)}">${esc(s.name)}${s.submittedAt ? ' ✓' : ''}</option>`).join('')
+        ? db.students.map(s => `<option value="${esc(s.id)}" ${isStudentMode && s.submittedAt ? 'disabled' : ''}>${esc(s.name)}${s.submittedAt ? ' ✓' : ''}</option>`).join('')
         : `<option value="">O'quvchilar ro'yxati kiritilmagan</option>`;
-    qc.innerHTML = portalHeaderHtml(db) + db.questions.map((q, i) => `
-      <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
-        <div class="flex items-start justify-between gap-3"><span class="text-xs font-extrabold text-slate-800">${i + 1}. ${esc(q.text)}</span>
-          <span class="text-[11px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-md shrink-0">${esc(db.tasks[i])} ball</span></div>
-        ${q.type === 'mcq' ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${['A','B','C','D'].map((k, o) => `
+    const ta = 'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-amber-50/40 text-xs font-medium outline-none focus:border-emerald-500';
+    qc.innerHTML = db.questions.map((q, i) => {
+        const parts = q.type === 'written' ? arr(q.parts) : [];
+        const head = `<div class="flex items-start justify-between gap-3"><span class="text-xs font-extrabold text-slate-800 whitespace-pre-wrap">${q.image ? `${i + 1}-topshiriq` : `${i + 1}. ${esc(q.text)}`}</span>
+          <span class="text-[11px] font-bold text-sky-600 bg-sky-50 px-2 py-0.5 rounded-md shrink-0">${esc(db.tasks[i])} ball</span></div>`;
+        const img = q.image ? `<img src="${esc(q.image)}" alt="${i + 1}-topshiriq" class="w-full rounded-xl border border-slate-200 bg-white">` : '';
+        let body;
+        if (q.type === 'mcq') body = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${['A','B','C','D'].map((k, o) => `
           <label class="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-sky-50 cursor-pointer text-xs font-medium">
-            <input type="radio" name="portal_ans_${i}" value="${k}" class="accent-emerald-600"><span class="font-bold">${k})</span> ${esc(q.options[o])}</label>`).join('')}</div>`
-        : q.type === 'short' ? `<input type="text" id="portal_short_${i}" placeholder="Javobingizni kiriting..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-500">`
-        : q.type === 'sql' ? `<textarea id="portal_sql_${i}" rows="3" placeholder="Access da so'rovni yarating, SQL View dagi matnni shu yerga nusxalab qo'ying" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono outline-none focus:border-emerald-500"></textarea>`
-        : q.type === 'manual' ? `<div class="text-[11px] font-semibold text-slate-500">Bu topshiriqni o'qituvchi o'zi tekshiradi.</div>`
-        : `<div class="text-[11px] font-semibold text-emerald-700"><i class="fa-solid fa-arrow-up"></i> Natija yuqorida yuklangan fayldan avtomatik tekshiriladi.</div>`}
-      </div>`).join('');
+            <input type="radio" name="portal_ans_${i}" value="${k}" class="accent-emerald-600"><span class="font-bold">${k})</span> ${esc(q.options[o])}</label>`).join('')}</div>`;
+        else if (parts.length) body = `<div class="text-[10px] font-bold text-amber-600 uppercase tracking-wider">Javob varag'i — o'qituvchi baholaydi</div>` + parts.map((pt, k) => `
+          <div class="space-y-1"><label class="block text-xs font-bold text-slate-700 whitespace-pre-wrap">${esc(pt.label)}) ${esc(pt.text)} <span class="text-sky-600">[${esc(pt.max)} ball]</span></label>
+            <textarea id="portal_part_${i}_${k}" rows="3" maxlength="2000" placeholder="Javobingizni shu yerga yozing..." class="${ta}"></textarea></div>`).join('');
+        else if (q.type === 'written') body = `<div class="text-[10px] font-bold text-amber-600 uppercase tracking-wider">Yozma javob — o'qituvchi baholaydi</div><textarea id="portal_short_${i}" rows="6" maxlength="3000" placeholder="Javob varag'i: javobingizni shu yerga batafsil yozing..." class="${ta}"></textarea>`;
+        else body = `<input type="text" id="portal_short_${i}" placeholder="Javobingizni kiriting..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:border-emerald-500">`;
+        return `<div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">${head}${img}${body}</div>`;
+    }).join('');
 }
-async function submitStudentExam() {
+function readPortalAnswer(q, i) {
+    if (q.type === 'mcq') return (document.querySelector(`input[name="portal_ans_${i}"]:checked`) || {}).value || '';
+    const parts = q.type === 'written' ? arr(q.parts) : [];
+    if (parts.length) return parts.map((pt, k) => { const v = ((($(`portal_part_${i}_${k}`) || {}).value) || '').trim(); return v ? `${pt.label}) ${v}` : ''; }).filter(Boolean).join('\n');
+    return ((($(`portal_short_${i}`) || {}).value) || '').trim();
+}
+const normAns = v => String(v ?? '').toLowerCase().replace(/[’‘ʻʼ`´]/g, "'").replace(/\s+/g, ' ').trim();
+const asNum = v => { const t = v.replace(/\s/g, '').replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(t) ? parseFloat(t) : null; };
+// To'g'ri javob kalitida «|» bilan bir nechta variant yozish mumkin; apostrof turlari va 1,5 / 1.5 farqi hisobga olinmaydi
+function sameAnswer(given, key) {
+    const g = normAns(given);
+    if (!g) return false;
+    return String(key ?? '').split('|').some(k => {
+        const kk = normAns(k);
+        if (!kk) return false;
+        if (g === kk) return true;
+        const gn = asNum(g), kn = asNum(kk);
+        return gn !== null && kn !== null && gn === kn;
+    });
+}
+function saveStudentResult(dbKey, db, student) {
+    persistAllDatabases(); // faqat lokal; bulutga butun yozuvni emas, faqat shu o'quvchini yozamiz
+    if (!cloudReady || !firebaseDb) return;
+    if (!cloudKeys.has(dbKey)) { pushKeyToCloud(dbKey); return; }
+    const base = `schools/${schoolCode()}/databases/${dbKey}`;
+    firebaseDb.ref(`${base}/students`).transaction(cur => {
+        if (!cur) return cur;
+        const list = arr(cur).map(x => ({ ...x }));
+        const t = list.find(x => x.id === student.id);
+        if (!t) return; // o'quvchi ro'yxatdan o'chirilgan — bekor
+        if (isStudentMode && t.submittedAt && t.submittedAt !== student.submittedAt) return; // boshqa qurilmadan allaqachon topshirilgan
+        t.scores = student.scores; t.answers = student.answers; t.submittedAt = student.submittedAt;
+        return list;
+    }).then(res => {
+        if (res && res.committed) return firebaseDb.ref(base).update({ rev: db.rev, updatedAt: db.updatedAt });
+        showToast("Natija bulutga yozilmadi: o'quvchi allaqachon topshirgan yoki ro'yxatdan o'chirilgan", 'warning');
+    }).catch(err => showToast('Bulutga yozishda xato: ' + err.message, 'error'));
+}
+function submitStudentExam() {
     const dbKey = $('portal-exam-select').value, sid = $('portal-student-select').value;
     const db = allDatabases[dbKey];
     if (!db || !sid) { showToast("Avval sinf va o'quvchi F.I.Sh ni tanlang!", 'warning'); return; }
     const student = db.students.find(s => s.id === sid);
     if (!student) return;
-    if (student.submittedAt && !confirm(`${student.name} bu topshiriqni allaqachon topshirgan. Natija qayta yoziladi. Davom etasizmi?`)) return;
-    const btn = document.querySelector('#portal-submit-wrapper button'), old = btn.innerHTML;
-    btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Tekshirilmoqda...';
-    try {
-        const snaps = {};
-        for (const s of ['1', '2']) {
-            const f = $('portal_file_' + s);
-            if (f && f.files[0]) { try { snaps[s] = await snapshotXlsx(await f.files[0].arrayBuffer()); } catch (e) { console.error(e); snaps[s] = { error: true }; } }
+    if (student.submittedAt) {
+        if (isStudentMode) { showToast(`${student.name} bu topshiriqni allaqachon topshirgan. Qayta topshirish uchun o'qituvchiga murojaat qiling.`, 'warning'); return; }
+        if (!confirm(`${student.name} bu topshiriqni allaqachon topshirgan. Natija qayta yoziladi. Davom etasizmi?`)) return;
+    }
+    const isAnswered = (q, i) => !!readPortalAnswer(q, i);
+    const missing = db.questions.filter((q, i) => !isAnswered(q, i)).length;
+    if (missing && !confirm(`${missing} ta savolga javob berilmagan (ular 0 ball oladi). Baribir yuborasizmi?`)) return;
+    const earned = db.questions.map((q, i) => {
+        const max = db.tasks[i] || 10;
+        if (q.type === 'mcq') {
+            const sel = document.querySelector(`input[name="portal_ans_${i}"]:checked`);
+            return sel && sel.value.toUpperCase() === String(q.correct || '').trim().toUpperCase() ? max : 0;
         }
-        const results = db.questions.map((q, i) => gradeQuestion(db, q, i, snaps));
-        const earned = results.map(r => r.score);
-        student.scores = earned;
-        student.notes = results.map(r => r.note || '');
-        student.submittedAt = new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
-        db.rev = Date.now();
-        db.updatedAt = new Date().toLocaleString('uz-UZ');
-        if (dbKey === getCurrentDbKey()) {
-            state.students = JSON.parse(JSON.stringify(db.students));
-            currentRev = db.rev;
-            renderStudentsList();
-        }
-        persistAllDatabases(dbKey);
-        const total = sumOf(earned), max = maxOf(db.tasks), pct = Math.round(pctRaw(earned, max));
-        const hasManual = db.questions.some(q => q.type === 'manual');
-        $('portal-result-summary').textContent = `${student.name}: ${r1(total)} / ${max} ball (${pct}%) — ${getGradeFromPercent(pctRaw(earned, max)).grade} baho` + (hasManual ? " (o'qituvchi tekshiradigan topshiriqlar hisobga olinmagan)" : '');
-        $('portal-detail').innerHTML = results.map((r, i) => `<div class="flex items-center justify-between gap-3 bg-white/70 rounded-lg px-3 py-1.5"><span class="font-bold shrink-0">${i + 1}-topshiriq</span><span class="flex-1 text-center">${esc(r.note)}</span><span class="font-extrabold shrink-0">${r1(r.score)}/${esc(db.tasks[i])}</span></div>`).join('');
-        $('portal-result-card').classList.remove('hidden');
-        $('portal-submit-wrapper').classList.add('hidden');
-        showToast("Javoblar tekshirildi va vedomostga yozildi!", 'success');
-    } catch (err) {
-        console.error(err); showToast('Tekshirishda xato: ' + err.message, 'error');
-    } finally { btn.disabled = false; btn.innerHTML = old; }
+        if (q.type === 'written') return 0; // o'qituvchi baholaydi
+        const el = $(`portal_short_${i}`);
+        return sameAnswer(el && el.value, q.correct) ? max : 0;
+    });
+    student.answers = db.questions.map((q, i) => readPortalAnswer(q, i));
+    student.scores = earned;
+    student.submittedAt = new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' });
+    db.rev = Date.now();
+    db.updatedAt = new Date().toLocaleString('uz-UZ');
+    if (dbKey === getCurrentDbKey()) {
+        state.students = JSON.parse(JSON.stringify(db.students));
+        currentRev = db.rev;
+        renderStudentsList();
+    }
+    saveStudentResult(dbKey, db, student);
+    const total = sumOf(earned), max = maxOf(db.tasks), pct = Math.round(pctRaw(earned, max));
+    $('portal-result-summary').textContent = `${student.name}: ${r1(total)} / ${max} ball (${pct}%) — ${getGradeFromPercent(pctRaw(earned, max)).grade} baho` + (db.questions.some(q => q.type === 'written') ? " (yozma javoblar o'qituvchi tekshirgach qo'shiladi)" : '');
+    $('portal-result-card').classList.remove('hidden');
+    $('portal-submit-wrapper').classList.add('hidden');
+    showToast("Javoblar tekshirildi va vedomostga yozildi!", 'success');
 }
 
 /* ===================== VEDOMOST ===================== */
@@ -1298,7 +1068,7 @@ function renderGradingTable() {
     const body = state.students.map((s, si) => {
         const sum = sumOf(s.scores), raw = pctRaw(s.scores, totalMax), { grade, badge } = getGradeFromPercent(raw);
         return `<tr class="hover:bg-slate-50 text-xs"><td class="py-2.5 px-3 text-center font-bold text-slate-400">${si + 1}</td>
-          <td class="py-2.5 px-3 font-semibold text-slate-800">${esc(s.name)} ${s.submittedAt ? `<span class="ml-1 text-[10px] text-emerald-600 font-bold">● ${esc(s.submittedAt)}</span>` : ''}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-800">${esc(s.name)} ${s.submittedAt ? `<span class="ml-1 text-[10px] text-emerald-600 font-bold">● ${esc(s.submittedAt)}</span><button onclick="openAnswersViewer(getCurrentDbKey(), '${esc(s.id)}')" title="Shu o'quvchining javoblarini ko'rish / yozma javobni baholash" class="ml-1 text-slate-400 hover:text-sky-600"><i class="fa-regular fa-file-lines text-[11px]"></i></button><button onclick="resetSubmission(${si})" title="Qayta topshirishga ruxsat berish (ball 0 ga tushadi)" class="ml-1 text-slate-400 hover:text-amber-600"><i class="fa-solid fa-rotate-left text-[10px]"></i></button>` : ''}</td>
           ${state.tasks.map((m, ti) => `<td class="py-2 px-2 text-center"><input type="number" min="0" max="${m}" step="0.5" value="${s.scores[ti] || 0}" onchange="updateStudentScore(${si}, ${ti}, this.value)" class="w-16 py-1.5 px-2 text-center rounded-lg border border-slate-200 font-bold focus:border-sky-500 outline-none"></td>`).join('')}
           <td class="py-2.5 px-3 text-center font-extrabold">${r1(sum)}</td><td class="py-2.5 px-3 text-center font-bold text-sky-600">${Math.round(raw)}%</td>
           <td class="py-2.5 px-3 text-center"><span class="inline-block px-2.5 py-0.5 rounded-md border font-extrabold ${badge}">${grade}</span></td></tr>`;
@@ -1314,6 +1084,12 @@ function updateStudentScore(si, ti, raw) {
     saveCurrentClassDatabase(false);
     renderGradingTable();
 }
+function resetSubmission(si) {
+    const st = state.students[si];
+    if (!st || !confirm(`«${st.name}» natijasi 0 ga tushirilib, qayta topshirishga ruxsat beriladimi?`)) return;
+    st.scores = state.tasks.map(() => 0); st.answers = state.tasks.map(() => ''); st.submittedAt = null;
+    saveCurrentClassDatabase(false); renderGradingTable(); renderStudentsList();
+}
 function fillMaxScores() {
     if (!confirm("Barcha o'quvchilarga maksimal ball qo'yilsinmi? Mavjud ballar o'chadi.")) return;
     state.students.forEach(s => s.scores = [...state.tasks]);
@@ -1321,7 +1097,7 @@ function fillMaxScores() {
 }
 function clearAllScores() {
     if (!confirm("Barcha ballar 0 ga tushiriladi. Davom etasizmi?")) return;
-    state.students.forEach(s => { s.scores = state.tasks.map(() => 0); s.submittedAt = null; });
+    state.students.forEach(s => { s.scores = state.tasks.map(() => 0); s.answers = state.tasks.map(() => ''); s.submittedAt = null; });
     saveCurrentClassDatabase(true); renderGradingTable();
 }
 
@@ -1427,20 +1203,306 @@ function renderMonitoring() {
 /* ===================== ARXIV ===================== */
 function updateArchiveBadge() { $('archive-count-badge').textContent = `(${Object.keys(allDatabases).length})`; }
 function renderArchive() {
-    const entries = Object.values(allDatabases);
-    if (!entries.length) { $('archive-list').innerHTML = `<div class="col-span-2 text-center py-12 text-slate-400 text-xs">Hozircha saqlangan sinf bazalari mavjud emas.</div>`; return; }
-    $('archive-list').innerHTML = entries.map(it => `
-      <div class="flex items-center justify-between gap-3 p-4 rounded-2xl border border-slate-200 bg-slate-50 hover:border-sky-300 transition-all">
-        <div><div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-700 font-extrabold text-xs">${esc(it.classCode)}-sinf</span><span class="text-sm font-bold">${esc(it.subject)}</span></div>
-          <div class="text-xs text-slate-500 mt-1">${esc(it.quarter)} • ${esc(dbWorkType(it))} • ${it.students.length} ta o'quvchi</div>
-          <div class="text-[10px] text-slate-400 mt-0.5">Yangilangan: ${esc(it.updatedAt || '-')}</div></div>
-        <div class="flex gap-1.5"><button onclick="openSavedDatabase('${esc(it.dbKey)}')" class="btn btn-sky">Ochish</button>
-          <button onclick="deleteSavedDatabase('${esc(it.dbKey)}')" class="btn btn-out !px-2.5 hover:!text-rose-600" title="O'chirish"><i class="fa-solid fa-trash-can"></i></button></div>
+    const entries = Object.values(allDatabases), box = $('archive-list');
+    if (!entries.length) { box.className = ''; box.innerHTML = `<div class="text-center py-12 text-slate-400 text-xs">Hozircha sinf papkalari mavjud emas.</div>`; return; }
+    const groups = {};
+    entries.forEach(d => (groups[d.classCode] = groups[d.classCode] || []).push(d));
+    const codes = Object.keys(groups).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    box.className = 'space-y-3';
+    box.innerHTML = codes.map(code => {
+        const list = groups[code].sort((a, b) => (a.subject + a.quarter + dbWorkType(a)).localeCompare(b.subject + b.quarter + dbWorkType(b)));
+        const subs = list.reduce((n, d) => n + d.students.filter(s => s.submittedAt).length, 0);
+        return `<details class="rounded-2xl border border-slate-200 bg-white overflow-hidden" open>
+          <summary class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 cursor-pointer bg-slate-50 hover:bg-slate-100">
+            <span class="flex items-center gap-2"><i class="fa-solid fa-folder-open text-amber-500"></i><span class="font-extrabold text-sm">${esc(code)}-sinf papkasi</span>
+              <span class="text-[11px] text-slate-500 font-semibold">${list.length} ta ish • ${subs} ta onlayn topshiriq</span></span>
+            <button onclick="event.preventDefault();event.stopPropagation();downloadClassFolder('${esc(code)}')" class="btn btn-soft !py-1.5"><i class="fa-solid fa-file-excel"></i> Papkani yuklab olish</button>
+          </summary>
+          <div class="divide-y divide-slate-100">${list.map(it => `
+            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div class="flex items-center gap-3"><i class="fa-regular fa-file-lines text-sky-500"></i>
+                <div><div class="text-sm font-bold">${esc(it.subject)} <span class="text-xs font-semibold text-slate-500">• ${esc(it.quarter)} • ${esc(dbWorkType(it))}</span></div>
+                  <div class="text-[11px] text-slate-500">${it.questions.length} ta savol • ${it.students.length} ta o'quvchi • ${it.students.filter(s => s.submittedAt).length} ta topshirgan • Yangilangan: ${esc(it.updatedAt || '-')}</div></div></div>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="openAnswersViewer('${esc(it.dbKey)}')" class="btn btn-emerald"><i class="fa-regular fa-folder-open"></i> Savol va javoblar</button>
+                <button onclick="openSavedDatabase('${esc(it.dbKey)}')" class="btn btn-sky">Ochish</button>
+                <button onclick="downloadExamExcel('${esc(it.dbKey)}')" class="btn btn-out" title="Excel"><i class="fa-solid fa-file-excel"></i></button>
+                <button onclick="deleteSavedDatabase('${esc(it.dbKey)}')" class="btn btn-out !px-2.5 hover:!text-rose-600" title="O'chirish"><i class="fa-solid fa-trash-can"></i></button>
+              </div>
+            </div>`).join('')}</div></details>`;
+    }).join('');
+}
+
+/* ===================== SAVOL VA JAVOBLAR KO'RUVCHISI ===================== */
+const TYPE_LABEL = { mcq: 'Test', short: 'Qisqa javob', written: 'Yozma javob' };
+function closeAnswersViewer() { $('answers-modal').classList.add('hidden'); $('answers-modal').classList.remove('flex'); }
+function openAnswersViewer(dbKey, sid = null) {
+    const db = allDatabases[dbKey];
+    if (!db) { showToast('Baza topilmadi', 'warning'); return; }
+    const max = maxOf(db.tasks);
+    $('answers-title').textContent = `${db.classCode}-sinf • ${db.subject}`;
+    $('answers-sub').textContent = `${db.quarter} • ${dbWorkType(db)} • ${db.students.length} ta o'quvchi • ${db.students.filter(s => s.submittedAt).length} ta topshirgan`;
+    $('answers-xl-btn').onclick = () => downloadExamExcel(dbKey);
+    const qHtml = db.questions.map((q, i) => `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-1">
+        <div class="flex justify-between gap-2"><span class="font-bold whitespace-pre-wrap">${i + 1}. ${esc(q.text)}</span><span class="text-sky-600 font-bold shrink-0">${esc(db.tasks[i])} ball • ${TYPE_LABEL[q.type] || esc(q.type)}</span></div>
+        ${q.image ? `<img src="${esc(q.image)}" alt="" class="max-h-64 rounded-lg border border-slate-200 bg-white">` : ''}
+        ${arr(q.parts).length ? `<div class="space-y-0.5">${arr(q.parts).map(pt => `<div><b>${esc(pt.label)})</b> ${esc(pt.text)} <span class="text-sky-600 font-bold">[${esc(pt.max)} ball]</span></div>`).join('')}</div>` : ''}
+        ${q.type === 'mcq' ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1">${['A','B','C','D'].map((k, o) => `<div class="${q.correct === k ? 'text-emerald-700 font-bold' : 'text-slate-600'}">${k}) ${esc(q.options[o])}${q.correct === k ? ' ✓' : ''}</div>`).join('')}</div>`
+          : (q.correct ? `<div class="text-emerald-700 font-semibold whitespace-pre-wrap">${q.type === 'written' ? 'Namunaviy javob / mezon' : "To'g'ri javob"}: ${esc(q.correct)}</div>` : '')}
       </div>`).join('');
+    const row = (s, q, i) => {
+        const ans = (s.answers || [])[i] || '', sc = s.scores[i] || 0, mx = db.tasks[i], empty = !ans;
+        const shown = q.type === 'mcq' ? `${esc(ans)}) ${esc(q.options['ABCD'.indexOf(ans)] || '')}` : esc(ans);
+        const right = q.type === 'written'
+            ? `<input type="number" min="0" max="${mx}" step="0.5" value="${sc}" onchange="gradeFromViewer('${esc(dbKey)}','${esc(s.id)}',${i},this.value)" class="w-16 py-1 px-2 text-center rounded-lg border border-amber-300 bg-amber-50 font-bold text-xs"> <span class="text-[10px] text-slate-400">/ ${esc(mx)}</span>`
+            : `<span class="font-bold ${sc >= mx ? 'text-emerald-600' : 'text-rose-600'}">${sc >= mx ? '✓' : '✗'} ${r1(sc)}/${esc(mx)}</span>`;
+        return `<div class="flex items-start justify-between gap-3 py-2 border-t border-slate-100">
+            <div class="min-w-0 flex-1"><div class="text-[11px] font-bold text-slate-500">${i + 1}-savol${sid ? ': ' + esc(q.text) : ''} <span class="font-semibold text-slate-400">(${TYPE_LABEL[q.type] || esc(q.type)})</span></div>
+              <div class="text-xs whitespace-pre-wrap break-words ${empty ? 'text-slate-300 italic' : 'text-slate-800'}">${empty ? 'javob berilmagan' : shown}</div></div>
+            <div class="shrink-0 text-xs">${right}</div></div>`;
+    };
+    const block = s => {
+        const raw = pctRaw(s.scores, max), g = getGradeFromPercent(raw), has = s.submittedAt || (s.answers || []).some(Boolean);
+        return `<div class="rounded-2xl border border-slate-200 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1"><div class="text-sm font-extrabold">${esc(s.name)} ${s.submittedAt ? `<span class="ml-1 text-[10px] text-emerald-600 font-bold">● ${esc(s.submittedAt)}</span>` : `<span class="ml-1 text-[10px] text-slate-400 font-semibold">topshirmagan</span>`}</div>
+            <div id="vtot_${esc(s.id)}" class="text-xs font-extrabold text-sky-600">${r1(sumOf(s.scores))} / ${max} (${Math.round(raw)}%) — ${g.grade} baho</div></div>
+          ${has ? db.questions.map((q, i) => row(s, q, i)).join('') : ''}</div>`;
+    };
+    const studs = db.students.filter(s => !sid || s.id === sid);
+    $('answers-body').innerHTML = (sid ? '' : `<div><h4 class="text-xs font-extrabold uppercase text-slate-500 mb-2">Savollar</h4><div class="space-y-2">${qHtml || '—'}</div></div>`)
+        + `<div><h4 class="text-xs font-extrabold uppercase text-slate-500 mb-2">O'quvchilar javoblari</h4><div class="space-y-3">${studs.map(block).join('') || '<div class="text-xs text-slate-400">O\'quvchilar yo\'q</div>'}</div></div>`;
+    $('answers-modal').classList.remove('hidden'); $('answers-modal').classList.add('flex');
+}
+function gradeFromViewer(dbKey, sid, ti, raw) {
+    const db = allDatabases[dbKey]; if (!db) return;
+    const max = db.tasks[ti]; let v = parseFloat(raw);
+    if (isNaN(v) || v < 0) v = 0;
+    if (v > max) { v = max; showToast(`Maksimal ball ${max} dan oshmasligi kerak`, 'warning'); }
+    let st;
+    if (dbKey === getCurrentDbKey()) {
+        st = state.students.find(x => x.id === sid); if (!st) return;
+        st.scores[ti] = v; saveCurrentClassDatabase(false);
+        if (state.currentStep === 2) renderGradingTable();
+        if (state.currentStep === 3) renderFinalReport();
+    } else {
+        st = db.students.find(x => x.id === sid); if (!st) return;
+        st.scores[ti] = v; db.rev = Date.now(); db.updatedAt = new Date().toLocaleString('uz-UZ'); persistAllDatabases(dbKey);
+    }
+    const mx = maxOf(db.tasks), pct = pctRaw(st.scores, mx), el = $('vtot_' + sid);
+    if (el) el.textContent = `${r1(sumOf(st.scores))} / ${mx} (${Math.round(pct)}%) — ${getGradeFromPercent(pct).grade} baho`;
+}
+
+/* ===================== PDF DAN TOPSHIRIQ YUKLASH ===================== */
+const PDFJS_VER = '3.11.174', PDF_SCALE = 2, PDF_HEADER_BOTTOM = 61.6; // PDF sahifa tepasidagi logotip tagi (pt)
+function ensurePdfJs() {
+    if (window.pdfjsLib) return Promise.resolve();
+    return new Promise((res, rej) => {
+        const sc = document.createElement('script');
+        sc.src = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VER}/pdf.min.js`;
+        sc.onload = () => { try { if (!pdfjsLib.GlobalWorkerOptions.workerSrc) pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VER}/pdf.worker.min.js`; res(); } catch (e) { rej(e); } };
+        sc.onerror = () => rej(new Error("pdf.js kutubxonasi yuklanmadi (internetni tekshiring)"));
+        document.head.appendChild(sc);
+    });
+}
+async function readPdfPages(file) {
+    await ensurePdfJs();
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const pages = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p), vp1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: PDF_SCALE });
+        const canvas = document.createElement('canvas'); canvas.width = Math.ceil(vp.width); canvas.height = Math.ceil(vp.height);
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, canvas, viewport: vp }).promise;
+        const tc = await page.getTextContent();
+        const items = tc.items.filter(it => it.str && it.str.trim() && Math.abs(it.transform[1]) < 0.01 && Math.abs(it.transform[2]) < 0.01)
+            .map(it => ({ s: it.str, x: it.transform[4], x2: it.transform[4] + it.width, y: vp1.height - it.transform[5], h: it.height || 10 }));
+        items.sort((a, b) => a.y - b.y || a.x - b.x);
+        const rows = [];
+        items.forEach(it => { let r = rows.find(l => Math.abs(l.y - it.y) < 2.5); if (!r) { r = { y: it.y, items: [] }; rows.push(r); } r.items.push(it); });
+        const lines = rows.sort((a, b) => a.y - b.y).map(r => {
+            r.items.sort((a, b) => a.x - b.x);
+            let text = '', prev = null;
+            r.items.forEach(it => { text += (prev && it.x - prev.x2 > 1.2 ? ' ' : '') + it.s; prev = it; });
+            const h = Math.max(...r.items.map(i => i.h));
+            return { page: p, y: r.y, top: r.y - h * 0.85, bottom: r.y + h * 0.3, text: text.trim() };
+        }).filter(l => l.text && !/eMaktab/i.test(l.text) && !/^\d{8,}/.test(l.text) && !/^_{4,}$/.test(l.text));
+        pages.push({ n: p, canvas, lines, h: vp1.height });
+    }
+    return pages;
+}
+function cleanPdfText(t) {
+    return t.replace(/\[\s*\d+(?:[.,]\d+)?\s*ball\s*\]/gi, '').replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').trim();
+}
+function joinLines(arrLines) {
+    let out = '';
+    arrLines.forEach((l, i) => { out += (i ? (/[.:;!?\]»”)]$/.test(arrLines[i - 1].text) ? '\n' : ' ') : '') + l.text; });
+    return out;
+}
+// rasm bo'lagi: sahifadan [y1, y2] (pt) oralig'ini kesib oladi; bo'sh bo'lsa null
+function cropPdfRegion(pg, y1, y2) {
+    const S = PDF_SCALE, top = Math.max(0, Math.floor(y1 * S)), bot = Math.min(pg.canvas.height, Math.ceil(y2 * S));
+    if (bot - top < 4) return null;
+    const ctx = pg.canvas.getContext('2d', { willReadFrequently: true });
+    const data = ctx.getImageData(0, top, pg.canvas.width, bot - top);
+    const W = data.width, H = data.height, px = data.data;
+    // och rangli suv belgisini (watermark) oqartirish
+    let rowMin = H, rowMax = -1, colMin = W, colMax = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const k = (y * W + x) * 4, lum = (px[k] * 0.3 + px[k + 1] * 0.59 + px[k + 2] * 0.11);
+        if (lum > 205) { px[k] = px[k + 1] = px[k + 2] = 255; }
+        else { if (y < rowMin) rowMin = y; if (y > rowMax) rowMax = y; if (x < colMin) colMin = x; if (x > colMax) colMax = x; }
+    }
+    if (rowMax < 0) return null;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(data, 0, 0);
+    return { canvas: c, rowMin, rowMax, colMin, colMax, top, W };
+}
+function hasGraphicsIn(pg, y1, y2, textLines) {
+    const S = PDF_SCALE, top = Math.max(0, Math.floor(y1 * S)), bot = Math.min(pg.canvas.height, Math.ceil(y2 * S));
+    if (bot - top < 4) return false;
+    const ctx = pg.canvas.getContext('2d', { willReadFrequently: true });
+    const d = ctx.getImageData(0, top, pg.canvas.width, bot - top), W = d.width;
+    let dark = 0;
+    const isDark = k => d.data[k] * 0.3 + d.data[k + 1] * 0.59 + d.data[k + 2] * 0.11 < 130;
+    for (let y = 0; y < d.height; y++) {
+        // jadval chiziqlari: qatorda uzun uzluksiz qora chiziq (matn qatorida bunday chiziq bo'lmaydi)
+        let run = 0, best = 0;
+        for (let x = 0; x < W; x++) { if (isDark((y * W + x) * 4)) { run++; if (run > best) best = run; } else run = 0; }
+        if (best > W * 0.22) return true;
+        const ypt = (top + y) / S;
+        if (textLines.some(l => ypt >= l.top - 2 && ypt <= l.bottom + 2)) continue;
+        for (let x = 0; x < W; x++) if (isDark((y * W + x) * 4)) dark++;
+    }
+    return dark > 60;
+}
+function buildTaskImage(pages, from, to) { // from/to: {page, y}; qismlarni tepadan pastga yig'adi
+    const segs = [];
+    for (let p = from.page; p <= to.page; p++) {
+        const pg = pages[p - 1];
+        const y1 = p === from.page ? from.y : PDF_HEADER_BOTTOM, y2 = p === to.page ? to.y : pg.h - 15;
+        const seg = cropPdfRegion(pg, y1, y2);
+        if (seg) segs.push(seg);
+    }
+    if (!segs.length) return '';
+    const PAD = 10, colMin = Math.max(0, Math.min(...segs.map(g => g.colMin)) - PAD), colMax = Math.max(...segs.map(g => g.colMax)) + PAD;
+    const w = Math.min(segs[0].W, colMax) - colMin;
+    const parts = segs.map(g => ({ g, y0: Math.max(0, g.rowMin - PAD), y1: Math.min(g.canvas.height, g.rowMax + PAD) }));
+    const totalH = parts.reduce((n, q) => n + (q.y1 - q.y0), 0) + (parts.length - 1) * 8;
+    const out = document.createElement('canvas'); out.width = w; out.height = totalH;
+    const o = out.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, w, totalH);
+    let yy = 0; parts.forEach(q => { o.drawImage(q.g.canvas, colMin, q.y0, w, q.y1 - q.y0, 0, yy, w, q.y1 - q.y0); yy += (q.y1 - q.y0) + 8; });
+    const MAXW = 780, sc = Math.min(1, MAXW / w), fin = document.createElement('canvas');
+    fin.width = Math.round(w * sc); fin.height = Math.round(totalH * sc);
+    const f = fin.getContext('2d'); f.fillStyle = '#fff'; f.fillRect(0, 0, fin.width, fin.height); f.drawImage(out, 0, 0, fin.width, fin.height);
+    return fin.toDataURL('image/jpeg', 0.72);
+}
+async function extractPdfTasks(file) {
+    const pages = await readPdfPages(file);
+    let lines = pages.flatMap(pg => pg.lines);
+    const stop = lines.findIndex(l => /^Baholash mezoni/i.test(l.text));
+    if (stop >= 0) lines = lines.slice(0, stop);
+    const headText = lines.slice(0, 12).map(l => l.text).join(' ');
+    const meta = {
+        grade: (headText.match(/(\d+)\s*-\s*sinf/i) || [])[1] || '',
+        quarter: (headText.match(/\b(IV|III|II|I)\s*chorak/) || [])[1] || '',
+        bsb: (headText.match(/(\d)\s*-\s*BSB/i) || [])[1] || ''
+    };
+    const starts = [];
+    lines.forEach((l, idx) => { const m = l.text.match(/^(\d+)\s*[–\-‒—]\s*topshiriq\./i); if (m) starts.push({ idx, n: parseInt(m[1], 10) }); });
+    const lastLine = lines[lines.length - 1];
+    const tasks = starts.map((st, k) => {
+        const end = k + 1 < starts.length ? starts[k + 1].idx : lines.length;
+        const tl = lines.slice(st.idx, end);
+        const letters = 'abcdefgh'; let want = 0; const markers = [];
+        tl.forEach((l, j) => { if (j > 0 && want < letters.length && new RegExp('^' + letters[want] + '\\)\\s').test(l.text)) { markers.push(j); want++; } });
+        const introLines = tl.slice(0, markers.length ? markers[0] : tl.length);
+        const parts = markers.map((mj, q) => {
+            const ls = tl.slice(mj, q + 1 < markers.length ? markers[q + 1] : tl.length);
+            const raw = ls.map(l => l.text).join(' ');
+            const mb = raw.match(/\[\s*(\d+(?:[.,]\d+)?)\s*ball\s*\]/i);
+            return { label: letters[q], text: cleanPdfText(raw).replace(/^[a-h]\)\s*/, ''), max: mb ? parseFloat(mb[1].replace(',', '.')) : 0 };
+        });
+        const introRaw = joinLines(introLines);
+        const mt = introRaw.match(/\[\s*(\d+)\s*ball\s*\]/i);
+        let total = mt ? parseInt(mt[1], 10) : parts.reduce((n, pt) => n + pt.max, 0);
+        if (!total) total = 10;
+        const introText = introRaw.replace(/^\d+\s*[–\-‒—]\s*topshiriq\.\s*/i, '').replace(/\[\s*\d+\s*ball\s*\]/gi, '').replace(/[ \t]+/g, ' ').trim();
+        // rasm: topshiriq sarlavhasidan birinchi qismgacha (yoki oxirigacha)
+        const first = introLines[0], lastIntro = markers.length ? tl[markers[0]] : tl[tl.length - 1];
+        const from = { page: first.page, y: first.top - 4 };
+        const to = markers.length ? { page: lastIntro.page, y: lastIntro.top - 3 } : { page: lastIntro.page, y: lastIntro.bottom + 4 };
+        let graphics = false;
+        for (let p = from.page; p <= to.page; p++) {
+            const y1 = p === from.page ? from.y : PDF_HEADER_BOTTOM, y2 = p === to.page ? to.y : pages[p - 1].h - 15;
+            if (hasGraphicsIn(pages[p - 1], y1, y2, pages[p - 1].lines.filter(l => l.top >= y1 - 2 && l.bottom <= y2 + 2))) graphics = true;
+        }
+        const image = graphics ? buildTaskImage(pages, from, to) : '';
+        const rubric = parts.length ? 'Baholash: ' + parts.map(pt => `${pt.label}) ${pt.max} ball`).join('; ') : '';
+        return { n: st.n, total, text: introText || `${st.n}-topshiriq`, parts, image, rubric };
+    });
+    return { tasks, meta };
+}
+function applyImportedTasks(tasks) {
+    state.tasks = tasks.map(t => t.total);
+    state.questions = tasks.map(t => ({ text: t.text, type: 'written', options: ['A variant', 'B variant', 'C variant', 'D variant'], correct: t.rubric, maxScore: t.total, image: t.image || '', parts: t.parts }));
+    state.students.forEach(s => { s.scores = state.tasks.map(() => 0); s.answers = state.tasks.map(() => ''); s.submittedAt = null; });
+    renderAllUI(); saveCurrentClassDatabase(false);
+}
+async function handlePdfImport(e) {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    showToast("PDF o'qilmoqda, biroz kuting...", 'info');
+    try {
+        const { tasks, meta } = await extractPdfTasks(f);
+        if (!tasks.length) { showToast("PDF dan «N-topshiriq.» ko'rinishidagi topshiriqlar topilmadi", 'warning'); return; }
+        const total = tasks.reduce((n, t) => n + t.total, 0), imgs = tasks.filter(t => t.image).length;
+        const where = `${getClassCode()}-sinf • ${state.subject} • ${state.quarter} • ${getWorkType()}`;
+        const info = [meta.grade && `${meta.grade}-sinf`, meta.quarter && `${meta.quarter} chorak`, meta.bsb && `${meta.bsb}-BSB`].filter(Boolean).join(', ');
+        const had = state.students.some(s => s.submittedAt || sumOf(s.scores) > 0);
+        if (!confirm(`PDF${info ? ` (${info})` : ''}: ${tasks.length} ta topshiriq, jami ${total} ball${imgs ? `, ${imgs} tasida chizma/jadval rasmi bor` : ''}.\n\nTopshiriqlar joriy bazaga yuklanadi:\n${where}\n\nMavjud savollar almashtiriladi${had ? ", o'quvchilarning ballari va javoblari tozalanadi" : ''}. Davom etasizmi?\n(Boshqa sinfga yuklash uchun avval Vedomost bo'limida sinf/chorak/BSB ni tanlang.)`)) return;
+        applyImportedTasks(tasks);
+        showToast(`${tasks.length} ta topshiriq PDF dan yuklandi (${total} ball)`, 'success');
+    } catch (err) { console.error(err); showToast("PDF ni o'qib bo'lmadi: " + err.message, 'error'); }
+}
+
+/* ===================== PAPKA EKSPORTI (Excel) ===================== */
+function examSheetAoA(db) {
+    const max = maxOf(db.tasks), rows = [];
+    rows.push([`${db.classCode}-sinf | ${db.subject} | ${db.quarter} | ${dbWorkType(db)}`]);
+    rows.push([`O'qituvchi: ${db.teacher || '-'}`, `Sana: ${db.date || ''}`]); rows.push([]);
+    rows.push(['SAVOLLAR']); rows.push(['№', 'Savol', 'Turi', 'Variantlar', "To'g'ri javob / mezon", 'Ball']);
+    db.questions.forEach((q, i) => rows.push([i + 1, q.text + (arr(q.parts).length ? '\n' + arr(q.parts).map(pt => `${pt.label}) ${pt.text} [${pt.max} ball]`).join('\n') : ''), TYPE_LABEL[q.type] || q.type,
+        q.type === 'mcq' ? q.options.map((o, k) => `${'ABCD'[k]}) ${o}`).join('; ') : '', q.correct || '', db.tasks[i]]));
+    rows.push([]); rows.push(["O'QUVCHILAR JAVOBLARI"]);
+    rows.push(['№', "O'quvchi F.I.Sh", ...db.questions.map((_, i) => `${i + 1}-javob`), ...db.questions.map((_, i) => `${i + 1}-ball`), `Jami (${max})`, 'Foiz (%)', 'Baho', 'Topshirgan vaqt']);
+    db.students.forEach((s, i) => { const raw = pctRaw(s.scores, max);
+        rows.push([i + 1, s.name, ...db.questions.map((_, k) => (s.answers || [])[k] || ''), ...s.scores, r1(sumOf(s.scores)), Math.round(raw), getGradeFromPercent(raw).grade, s.submittedAt || '']); });
+    return rows;
+}
+function uniqueSheetName(db, used) {
+    const base = `${db.subject.slice(0, 12)} ${db.quarter.slice(0, 1)}ch ${dbWorkType(db)}`.replace(/[\\\/\?\*\[\]:]/g, '').slice(0, 28);
+    let n = base, k = 2; while (used.has(n)) n = base.slice(0, 26) + '_' + k++;
+    used.add(n); return n;
+}
+function downloadExamExcel(dbKey) {
+    const db = allDatabases[dbKey]; if (!db) return;
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(examSheetAoA(db)), uniqueSheetName(db, new Set()));
+    XLSX.writeFile(wb, `${db.classCode}-sinf_${db.subject}_${db.quarter}_${dbWorkType(db)}_savol-javoblar.xlsx`);
+    showToast('Excel yuklab olindi!', 'success');
+}
+function downloadClassFolder(code) {
+    const list = Object.values(allDatabases).filter(d => d.classCode === code);
+    if (!list.length) return;
+    const wb = XLSX.utils.book_new(), used = new Set();
+    list.forEach(db => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(examSheetAoA(db)), uniqueSheetName(db, used)));
+    XLSX.writeFile(wb, `${code}-sinf_papka.xlsx`);
+    showToast(`${code}-sinf papkasi yuklab olindi!`, 'success');
 }
 function openSavedDatabase(key) {
     const it = allDatabases[key];
     if (!it) return;
+    flushContextSave();
     Object.assign(state, { grade: it.grade, letter: it.letter, subject: it.subject, quarter: it.quarter, assessmentType: it.assessmentType, bsbNum: it.bsbNum || '1-BSB' });
     $('select-grade').value = state.grade; $('select-letter').value = state.letter; $('select-subject').value = state.subject;
     $('select-quarter').value = state.quarter; $('select-bsb-num').value = state.bsbNum;
